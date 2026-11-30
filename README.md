@@ -1,74 +1,95 @@
-# CrossDrop
+<p align="center">
+  <img src="store-assets/crossdrop_icon.png" width="96" alt="CrossDrop icon">
+</p>
 
-Ad-free, privacy-first local file sharing between nearby devices. Android first,
-with macOS, Windows and Linux desktop apps and an iOS app (`ios/`, SwiftUI over a wire-compatible Swift
-port of the protocol core — see AGENTS.md). The Kotlin core (`:core`) stays the
-reference implementation; the Swift port is interop-tested against it.
+<h1 align="center">CrossDrop</h1>
 
-## What works today
+<p align="center">
+  <b>Send photos and files between your phone and computer in seconds, over your own Wi‑Fi.</b><br>
+  No cable, no cloud, no account, no ads. Free and open source.
+</p>
 
-- **Four-tab app shell** — Radar · Transfers · Inbox · Settings (nav rail on
-  wide screens), all local-only, no accounts, no cloud.
-- **Sonar radar UI** — ambient nebula + starfield canvas; discovered peers
-  orbit as pulsing nodes with glass labels, tap one to send files.
-- **Discovery, two transports** — mDNS/NSD on the local LAN plus BLE 5.0 beacon
-  (service UUID `cd0d5e55-…`, rotating instance token), merged into one peer
-  map. Each layer can be toggled in Settings.
-- **Encrypted transfer** — per-session X25519 ECDH → HKDF → ChaCha20-Poly1305
-  record layer, with a 6-digit short-auth-string shown on both devices.
-- **Delta sync & resume (protocol v2)** — FastCDC content-defined chunks +
-  pure-Kotlin BLAKE3. Re-sending a modified file ships only the changed
-  ~64 KB chunks; a dropped transfer resumes from a hash-verified staging
-  pool; an identical re-send transfers zero bytes ("Δ already local").
-- **Liquid orb progress** — fluid level = bytes transferred, live percentage in
-  the glass, wave turbulence tracks throughput, accelerometer sloshes the
-  surface, completion crystallizes.
-- **Send to anyone (no app needed)** — an embedded, token-guarded HTTP
-  server + in-app QR encoder serves a dark web client; the receiver scans
-  with any camera and downloads in their browser. Multi-file shares stream
-  as a single uncompressed zip.
-- **Local cloud drive** — flip "Host LAN vault" in Settings and the phone
-  becomes a browsable drive: CrossDrop peers mount it over the encrypted
-  socket (optional 4-digit PIN), and any browser on the LAN gets a
-  zero-install file explorer at the same port — Range-enabled streaming,
-  uploads, strict path jail. Vaults orbit the radar as violet beacons.
-- **Media-aware send flow** — tapping a peer offers "Photos & videos"
-  (Android photo picker: gallery, albums, Google Photos where supported)
-  or "Files" (SAF documents picker), multi-select on both.
-- **Transfer history** — persisted log of past sends/receives with outcome.
-- **Inbox** — received files are saved in a `CrossDrop` folder inside Downloads (Android: through
-  MediaStore, no permission; iPhone/iPad: the Files app), with zero-fill shredding.
+<p align="center">
+  <a href="https://play.google.com/store/apps/details?id=com.crossdrop">Google Play</a> ·
+  <a href="https://apps.apple.com/app/crossdrop/id6824914660">App Store</a> ·
+  <a href="https://apps.microsoft.com/detail/9PBRFPV9GD7P">Microsoft Store</a> ·
+  <a href="https://github.com/GranTurismo/crossdrop/releases/latest">Mac, Windows &amp; Linux downloads</a>
+</p>
 
-## Build
+<p align="center">
+  <img src="docs/readme/demo.gif" width="300" alt="Four photos fly from an Android phone to a Mac and land in the CrossDrop app">
+  <br><sub>The real apps on both screens; the desk around them is a 3D render.</sub>
+</p>
 
-Android Studio (2025.3+) — open the repo root, or:
+## Get it
+
+| Device | Where |
+| --- | --- |
+| Android 10 or later | [Google Play](https://play.google.com/store/apps/details?id=com.crossdrop) (or the `.apk` from [Releases](https://github.com/GranTurismo/crossdrop/releases/latest)) |
+| iPhone and iPad (iOS 16 or later) | [App Store](https://apps.apple.com/app/crossdrop/id6824914660) |
+| Mac | [Mac App Store](https://apps.apple.com/app/crossdrop/id6824914660), or the `.dmg` for Apple Silicon or Intel from [Releases](https://github.com/GranTurismo/crossdrop/releases/latest) (signed and notarized) |
+| Windows 10 and 11 | [Microsoft Store](https://apps.microsoft.com/detail/9PBRFPV9GD7P), or the `.msi` / `.exe` from [Releases](https://github.com/GranTurismo/crossdrop/releases/latest) |
+| Linux (x86‑64) | `.deb` (Ubuntu, Debian), `.rpm` (Fedora, openSUSE) or `.tar.gz` from [Releases](https://github.com/GranTurismo/crossdrop/releases/latest) |
+
+Every version can send to every other one.
+
+## How it works
+
+1. Open CrossDrop on both devices, on the same Wi‑Fi. They find each other on the radar.
+2. Tap the other device and pick photos, videos, files, a folder or some text.
+3. The other side taps Accept. Both screens show the same 6‑digit code, so you can check you're sending to the right device.
+
+<p align="center">
+  <img src="docs/readme/phone.jpg" width="100%" alt="CrossDrop on Android: the radar, the send sheet, picking four photos, and Delivered">
+</p>
+<p align="center">
+  <img src="docs/readme/desktop.jpg" width="70%" alt="CrossDrop on a Mac: the radar with a phone nearby and the send options">
+</p>
+
+## What it can do
+
+- **Send to anyone, even without the app.** CrossDrop shows a QR code; the other person scans it with their camera and downloads your files in their browser.
+- **Not on the same Wi‑Fi?** An Android phone can make a CrossDrop Wi‑Fi; other phones, iPhones and computers join it in one tap.
+- **Finishes by itself.** If the connection drops, the transfer carries on where it stopped. Send a file again and only the changed parts travel.
+- **Your own devices, without asking.** Add your phone and computer in *My devices* and they accept each other's files straight away, and can share the clipboard: copy on one, paste on the other.
+- **Turn a phone or computer into a drive.** Open its files from Finder, File Explorer or any web browser on the network, with an optional passcode.
+- **Back up your phone's photos to your computer**, then free up space on the phone (Android).
+- **And:** send whole folders, shake two phones to connect, move to a new phone with *Switch phones*, send installed apps between Android phones.
+- **In your language:** English, Arabic, Georgian, Hindi, Indonesian, Persian, Portuguese (Brazil), Russian, Spanish and Turkish.
+
+## Private by design
+
+- Files go straight from one device to the other. They never pass through a server, and CrossDrop works without internet.
+- Every transfer is end‑to‑end encrypted (X25519 key exchange, ChaCha20‑Poly1305).
+- No account, no sign‑in, no analytics, no tracking, no ads.
+- The code is all here, under the Apache 2.0 licence. See the [privacy policy](PRIVACY.md).
+
+## Help out
+
+- **Found a bug or missing a feature?** [Open an issue](https://github.com/GranTurismo/crossdrop/issues).
+- **Speak one of the languages above?** The translations are machine‑made. Corrections to the files in [`l10n/`](l10n) are very welcome.
+- **Like it?** A star here or a rating in your app store helps other people find it.
+
+## For developers
+
+CrossDrop is one wire protocol with three native apps around it:
+
+| Path | What it is |
+| --- | --- |
+| `core/` | Pure Kotlin: the protocol, encryption, transfers, delta sync, QR share and Wireless Drive servers |
+| `app/` | Android app (Jetpack Compose) |
+| `desktop/` | macOS, Windows and Linux app (Compose Multiplatform), sharing the UI code with Android |
+| `ios/` | iPhone, iPad and Mac App Store app (SwiftUI) with a Swift port of the core, tested against the Kotlin one |
+| `l10n/` | Translations shared by all platforms |
 
 ```sh
-./gradlew :app:assembleDebug
+./gradlew :core:test            # protocol, crypto and transfer tests
+./gradlew :app:assembleDebug    # Android debug build
+./gradlew :desktop:run          # run the desktop app
+cd ios && xcodegen generate     # then build the CrossDrop scheme in Xcode
 ```
 
-Run on two devices on the same Wi-Fi (BLE proximity needs physical devices;
-emulator↔emulator NSD works on one host). Tap a peer node → pick files → the
-orb does the rest.
-
-## Repo map
-
-| Path | Purpose |
-| --- | --- |
-| `core/src/main/kotlin/com/crossdrop/core/crypto/` | X25519 session, record AEAD |
-| `core/.../protocol/` | frame codec + JSON control messages |
-| `core/.../transfer/TransferEngine.kt` | v1/v2 send/receive state machines |
-| `core/.../delta/` | `Blake3`, `FastCdc`, `FileDeltaStore` — v2 chunk sync |
-| `app/.../discovery/` | `NsdDiscovery`, `BleDiscovery`, `VaultDiscovery` |
-| `app/.../net/` | `TransferServer` (listener), `TransferCoordinator` (UI state hub), `QrShareManager` + `LocalIp` |
-| `core/.../share/` | `QrCode` (hand-rolled encoder), `HttpShareServer`, `share.html` web client |
-| `core/.../vault/` | LAN vault: `VaultServer`/`VaultClient` (AEAD frames), `VaultHttp` + `vault.html` (browser drive), `VaultFs` (jail) |
-| `app/.../ui/Root.kt` | app shell: tabs, nav bar/rail, overlays |
-| `app/.../ui/radar/` | sonar canvas + screen |
-| `app/.../ui/transfer/` | `LiquidOrb` + transfer screen |
-| `app/.../ui/transfers/`, `ui/inbox/`, `ui/settings/` | tab screens |
-| `app/.../storage/` | `InboxStore` (staging + shred), `HistoryStore` (transfer log) |
-| `promo/` | Self-contained animated promo — open `index.html`, plays like a ~55s video loop |
+[AGENTS.md](AGENTS.md) has the full architecture notes, test hooks and platform details; [RELEASING.md](RELEASING.md) covers releases.
 
 ## License
 
