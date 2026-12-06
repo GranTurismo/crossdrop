@@ -227,6 +227,17 @@ fun RadarScreen(
     val mediaPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.PickMultipleVisualMedia()
     ) { dispatch(it) }
+    fun launchMediaPicker() = mediaPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
+    // Photos only keep where they were taken if Android lets us read the originals: ask once, right before the first
+    // photo pick, and open the picker whatever the answer is.
+    val locationAsk = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { launchMediaPicker() }
+    fun pickMedia() {
+        if (!com.crossdrop.media.MediaLibrary.canReadLocations(context) && com.crossdrop.media.MediaLibrary.takeLocationAsk(context))
+            locationAsk.launch(android.Manifest.permission.ACCESS_MEDIA_LOCATION)
+        else launchMediaPicker()
+    }
 
     fun tap() = view.performHapticFeedback(android.view.HapticFeedbackConstants.KEYBOARD_TAP)
 
@@ -433,7 +444,7 @@ fun RadarScreen(
             onPickMedia = {
                 pendingPeers = targets()
                 pickingForPeer = null
-                mediaPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
+                pickMedia()
             },
             onPickFiles = { pendingPeers = targets(); pickingForPeer = null; filePicker.launch(arrayOf("*/*")) },
             extras = {
@@ -492,7 +503,7 @@ fun RadarScreen(
             onDismiss = { pickingAnyone = false; pendingAnyone = false },
             onPickMedia = {
                 pickingAnyone = false
-                mediaPicker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageAndVideo))
+                pickMedia()
             },
             onPickFiles = { pickingAnyone = false; filePicker.launch(arrayOf("*/*")) },
         )

@@ -51,6 +51,17 @@ object MediaLibrary {
     fun canReadLocations(context: Context): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_MEDIA_LOCATION) == PackageManager.PERMISSION_GRANTED
 
+    /**
+     * True the first time it is called, false ever after: a plain send of photos should ask for the photos' locations
+     * once (before the photo picker opens), and never nag if the answer was no.
+     */
+    fun takeLocationAsk(context: Context): Boolean {
+        val prefs = context.getSharedPreferences("media_location", Context.MODE_PRIVATE)
+        if (prefs.getBoolean("asked", false)) return false
+        prefs.edit().putBoolean("asked", true).apply()
+        return true
+    }
+
     /** Newest first. Items MediaStore reports as empty are skipped. [relativePath] limits it to one folder (debug tests). */
     fun query(context: Context, video: Boolean, relativePath: String? = null): List<Item> {
         val uri = if (video) MediaStore.Video.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
@@ -87,10 +98,14 @@ object MediaLibrary {
         return out
     }
 
-    /** The item's bytes exactly as stored, location included when Android lets us read it. */
+    /**
+     * The item's bytes exactly as stored, location included when Android lets us read it. Used for backups, Switch
+     * phones and every plain send, so a URI that isn't MediaStore's (a document from another app, a file provider) is
+     * opened as it comes: only MediaStore redacts, and another provider must never be handed our changed URI.
+     */
     fun open(context: Context, uri: Uri): InputStream {
         val resolver = context.contentResolver
-        if (canReadLocations(context)) {
+        if (uri.authority == MediaStore.AUTHORITY && canReadLocations(context)) {
             runCatching { resolver.openInputStream(MediaStore.setRequireOriginal(uri)) }.getOrNull()?.let { return it }
         }
         return resolver.openInputStream(uri) ?: throw FileNotFoundException("$uri")

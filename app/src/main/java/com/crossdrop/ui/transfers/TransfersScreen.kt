@@ -191,10 +191,12 @@ private fun ActiveCard(g: TransferGroup, onOpen: (() -> Unit)?, modifier: Modifi
             (if (g.multi) listOfNotNull(
                 tr("{0} of {1} delivered", g.completed, g.sessions.size),
                 g.bytesPerSec.takeIf { it > 0 }?.let { "${formatBytes(it)}/s" },
+                g.secondsLeft?.let { com.crossdrop.core.transfer.SpeedMeter.left(it) },
             ) else listOfNotNull(
                 s.currentFileName ?: tr("Establishing a secure channel…"),
                 s.fileProgressLabel(),
                 s.bytesPerSec.takeIf { it > 0 }?.let { "${formatBytes(it)}/s" },
+                s.secondsLeft?.let { com.crossdrop.core.transfer.SpeedMeter.left(it) },
             )).joinToString(" · "),
             color = TextDim, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
         )

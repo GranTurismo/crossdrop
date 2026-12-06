@@ -1,0 +1,1 @@
+Every transfer now shows how long it has left, with a steadier speed number that no longer jumps around. Everything stays end-to-end encrypted, straight between your devices.

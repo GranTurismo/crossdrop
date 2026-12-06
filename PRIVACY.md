@@ -109,7 +109,7 @@ often it asked, and when). Nothing else is added or sent.
 | Camera, microphone | Only while CrossDrop's camera screen is open: to take the photos and videos you send (the microphone records video sound). The camera is also used on the "Scan a code" screen, to read another phone's code. |
 | Change network state (Android) | "Scan a code": join the other phone's private Wi-Fi link from inside the app. Android asks you before joining. |
 | Hotspot configuration (iPhone) | "Scan a code": join the other phone's private Wi-Fi link. iOS asks you before joining. |
-| Media location (Android) | So that photos you move or back up keep where they were taken. Without it, Android removes the location from the copy. CrossDrop doesn't read or store your location. |
+| Media location (Android) | So that photos you send, move or back up keep where they were taken (it is part of the photo, so whoever receives the photo gets it). Asked once, before the first photo you pick to send. Without it, Android removes the location from the copy. CrossDrop doesn't read or store your location. |
 | Photo library (full access) | For "Switch phones", to move your whole gallery to your other device, and for backups to your own paired computer. "Free up space" deletes photos only after you confirm in Android's dialog. |
 | Add to photo library | To save photos and videos you receive in a phone move, and the shots you take in CrossDrop's camera. |
 | Install apps (Android) | To install apps another Android phone sent you, through Android's installer, when you tap "Install". Android asks you to allow this once. CrossDrop never installs anything by itself. |

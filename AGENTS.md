@@ -719,6 +719,7 @@ once the computer has re-checked the files. Backups are phone → computer only 
 - **Photo locations**: Android strips EXIF GPS unless the app holds `ACCESS_MEDIA_LOCATION` and opens `MediaStore.setRequireOriginal(uri)`.
   `media/MediaLibrary` does both (asked together with the media permissions; no separate dialog) for backups **and Switch phones** (which
   lost locations before).
+  **Plain sends keep locations too**: every `outgoingFileFor` (radar sends, "Send to anyone", vault uploads, the outbox's private copies, the share sheet) opens through `MediaLibrary.open`, which asks for the original only for `content://media` URIs (photo-picker URIs included) and falls back to the plain stream. `ACCESS_MEDIA_LOCATION` is asked once (`MediaLibrary.takeLocationAsk`, pref `media_location`/`asked`) right before the first photo pick on the radar; the share sheet never asks, it keeps locations only if the permission is already held. Redaction zeroes bytes in place, so size is unchanged. Not proven on a device; photos chosen through the document picker (`com.android.providers.media.documents`) are opened as they come.
 - **Desktop** (`backup/DesktopBackupReceiver`): staging per batch in app state, then `<backup root>/<phone>/<yyyy>/<MM>/<name>` with the original
   date (default root `~/Pictures/CrossDrop Backup`, Settings → My devices: show in Finder/Explorer, Change, Unpair). Per-pairing index
   (`core/backup/BackupIndex`, `support/backup-<pair id>.json`): key → path, size, root; the same bytes are stored once (even within one
@@ -957,6 +958,22 @@ sanitizer; `..`, separators, Windows device names can't climb out or alias), `to
   file removes the emptied folders; moving the inbox carries them (`InboxStore.moveFrom`).
 - Tests: `FolderTransferTest` (real send/receive twice with no duplicates, hostile `dir`/names, wipe and move scope, too many
   files, links), `FoldersTest` (rules and wire compatibility).
+
+## Speed and time left
+
+The engines report the speed of the last ~0.1 s, which jumps 3x from one report to the next. `TransferHub.reduce` therefore keeps
+`SessionState.bytesPerSec` as a **three-second average** (`core/transfer/SpeedMeter.smooth`: time-weighted, so a long window counts for
+more than a short one; the first sample is the average; the final report with everything done clears it) and derives
+`SessionState.secondsLeft` / `TransferGroup.secondsLeft` (the slowest running device decides) from it. No time is shown until the average
+has run `SpeedMeter.MIN_SPAN_MS` (2 s) or when it would exceed 99 h. `SpeedMeter.left(s)` formats it ("40 s left", "3 min left", "2 h 5 min left";
+coarse on purpose: exact under 10 s, 5 s steps under a minute, then minutes) through `tr()`, so it is translated.
+Shown on the transfer ring (Android, desktop and iOS `TransferScreen`), the group screen, the Transfers tab line and the Android notification.
+**iOS twin**: `CrossDropCore/SpeedMeter.swift` (same numbers and rounding; `advance` is the per-report step, `span` the rounding) and
+`SessionState.speedAt/speedSince/secondsLeft` in `Model/Models.swift`, filled in `TransferCoordinator.reduce`; `Fmt.left`/`Fmt.duration` turn a
+`SpeedMeter.Span` into the same translated strings (`{0} left`, `{0} s`, `{0} min`, `{0} h`, `{0} h {1} min`, shared catalogs). Keep the two in step.
+Tests: `SpeedMeterTest` (core) and `SpeedMeterTests` (Swift), `TransferSpeedTest` (desktop: calm under one bad sample, no promise in the first
+seconds, a stall counts, group = slowest). Not seen on a real screen yet: the logic is tested, the text appears only during a real transfer
+(iOS: launch arg `-dev_fake_session sending|receiving` raises a demo session that carries a time left, for a screenshot).
 
 ## Failure messages
 

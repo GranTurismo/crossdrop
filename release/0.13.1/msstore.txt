@@ -1,0 +1,1 @@
+Every transfer now shows how long it has left, with a steadier speed that no longer jumps around. When an Android phone sends photos to this PC, they can now keep where they were taken (the phone asks once for permission). Everything stays end-to-end encrypted, straight between your devices.

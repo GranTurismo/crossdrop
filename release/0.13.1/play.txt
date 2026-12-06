@@ -1,0 +1,1 @@
+Every transfer now shows how long it has left, with a steadier speed that no longer jumps around. On Android, photos you send can keep where they were taken: CrossDrop asks once for permission to read it, and nothing changes if you say no. Everything stays end-to-end encrypted, straight between your devices.

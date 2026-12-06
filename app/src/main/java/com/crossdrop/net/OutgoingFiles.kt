@@ -24,10 +24,8 @@ internal fun Context.outgoingFileFor(uri: Uri): OutgoingFile? = runCatching {
         }
     }
     val meta = FileMeta(name, size.coerceAtLeast(0), contentResolver.getType(uri))
-    OutgoingFile(meta) {
-        contentResolver.openInputStream(uri)
-            ?: throw java.io.FileNotFoundException("cannot open $uri")
-    }
+    // A photo from the gallery keeps where it was taken when Android allows (ACCESS_MEDIA_LOCATION); same length either way.
+    OutgoingFile(meta) { com.crossdrop.media.MediaLibrary.open(this, uri) }
 }.getOrNull()
 
 /**
