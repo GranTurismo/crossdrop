@@ -134,7 +134,7 @@ class TransferService : LifecycleService() {
                             trPlural(devices, "Sending to 1 device", "Sending to {n} devices")
                         } else trPlural(sessions.size, "1 transfer", "{n} transfers")
                     )
-                    .setContentText("$pct% · ${formatRate(sessions.sumOf { it.bytesPerSec })}")
+                    .setContentText("$pct% · ${formatRate(sessions.sumOf { it.bytesPerSec })}${leftSuffix(sessions.mapNotNull { it.secondsLeft }.maxOrNull())}")
                     .setProgress(100, pct, false)
                     .setOngoing(true).setOnlyAlertOnce(true)
                     .setContentIntent(contentIntent())
@@ -154,7 +154,7 @@ class TransferService : LifecycleService() {
         when (session.status) {
             SessionStatus.TRANSFERRING -> {
                 val pct = (session.fraction * 100).toInt()
-                builder.setContentText("$pct% · ${formatRate(session.bytesPerSec)}")
+                builder.setContentText("$pct% · ${formatRate(session.bytesPerSec)}${leftSuffix(session.secondsLeft)}")
                     .setProgress(100, pct, false)
                     .setOngoing(true)
             }
@@ -239,6 +239,10 @@ class TransferService : LifecycleService() {
         b >= 1L shl 10 -> "%.0f KB".format(com.crossdrop.core.i18n.I18n.locale(), b / (1L shl 10).toDouble())
         else -> "$b B"
     }
+
+    /** " · 40 s left" when the time left is known, else nothing. */
+    private fun leftSuffix(seconds: Long?): String =
+        seconds?.let { " · " + com.crossdrop.core.transfer.SpeedMeter.left(it) } ?: ""
 
     private fun formatRate(bps: Long): String = when {
         bps >= 1_000_000_000 -> "%.1f GB/s".format(com.crossdrop.core.i18n.I18n.locale(), bps / 1e9)

@@ -238,6 +238,7 @@ private struct ProgressRing: View {
                 .body(13, CD.textSecondary).lineLimit(1).truncationMode(.middle)
                 .frame(maxWidth: d - 48)
                 if let label = session.fileProgressLabel { Text(label).body(12, CD.textDim) }
+                if let left = session.secondsLeft { Text(Fmt.left(left)).body(12, CD.textDim) }
             }
         }
     }

@@ -31,7 +31,8 @@ struct GroupTransferScreen: View {
                     VStack(spacing: 12) {
                         ring(done: done, allOk: allOk)
                         Text([("\(Fmt.bytes(group.bytesDone)) / \(Fmt.bytes(group.bytesTotal))"),
-                              group.bytesPerSec > 0 ? tr("{0}/s total", Fmt.bytes(group.bytesPerSec)) : nil]
+                              group.bytesPerSec > 0 ? tr("{0}/s total", Fmt.bytes(group.bytesPerSec)) : nil,
+                              group.secondsLeft.map { Fmt.left($0) }]
                                 .compactMap { $0 }.joined(separator: " · "))
                             .monoStyle(13, color: CD.textDim)
                         ForEach(group.sessions) { s in DeviceRow(s: s) }

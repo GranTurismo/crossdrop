@@ -47,7 +47,11 @@ struct SessionState: Identifiable {
     var offer: Offer?
     var bytesDone: Int64 = 0
     var bytesTotal: Int64 = 1
+    /// Bytes per second averaged over about three seconds (see `SpeedMeter`), not the engine's last-tenth-of-a-second sample.
     var bytesPerSec: Int64 = 0
+    /// When `bytesPerSec` was last updated (epoch ms) and when its average started; 0 = not yet. They feed `secondsLeft`.
+    var speedAt: Int64 = 0
+    var speedSince: Int64 = 0
     /// v2 delta: bytes satisfied from local sources instead of the wire.
     var bytesSkipped: Int64 = 0
     var currentFileName: String?
@@ -66,6 +70,12 @@ struct SessionState: Identifiable {
 
     var fraction: Double {
         status == .completed ? 1 : min(1, max(0, Double(bytesDone) / Double(max(bytesTotal, 1))))
+    }
+
+    /// Seconds until it is done at the current speed; nil until the average has run a couple of seconds, or when unknown.
+    var secondsLeft: Int64? {
+        SpeedMeter.secondsLeft(SpeedMeter.Reading(bytesPerSec: bytesPerSec, at: speedAt, since: speedSince),
+                               transferring: status == .transferring, bytesLeft: bytesTotal - bytesDone)
     }
 }
 
@@ -86,6 +96,8 @@ struct TransferGroup: Identifiable {
     var bytesTotal: Int64 { sessions.reduce(0) { $0 + max($1.bytesTotal, 1) } }
     var bytesDone: Int64 { sessions.reduce(0) { $0 + ($1.status == .completed ? max($1.bytesTotal, $1.bytesDone) : $1.bytesDone) } }
     var bytesPerSec: Int64 { sessions.filter { !$0.status.isTerminal }.reduce(0) { $0 + $1.bytesPerSec } }
+    /// The slowest running device decides when the whole send is done.
+    var secondsLeft: Int64? { sessions.filter { !$0.status.isTerminal }.compactMap { $0.secondsLeft }.max() }
     var fraction: Double { min(1, max(0, Double(bytesDone) / Double(max(bytesTotal, 1)))) }
 }
 
@@ -178,6 +190,18 @@ enum Fmt {
         return "\(n) B"
     }
     static func rate(_ bps: Int64) -> String { bytes(bps) + "/s" }
+
+    /// "40 s", "3 min", "2 h 5 min": the rounding is `SpeedMeter.span`'s, the words are translated.
+    static func duration(_ seconds: Int64) -> String {
+        switch SpeedMeter.span(seconds) {
+        case .seconds(let s): return tr("{0} s", s)
+        case .minutes(let m): return tr("{0} min", m)
+        case .hours(let h): return tr("{0} h", h)
+        case .hoursMinutes(let h, let m): return tr("{0} h {1} min", h, m)
+        }
+    }
+    /// "40 s left".
+    static func left(_ seconds: Int64) -> String { tr("{0} left", duration(seconds)) }
 }
 
 extension String {

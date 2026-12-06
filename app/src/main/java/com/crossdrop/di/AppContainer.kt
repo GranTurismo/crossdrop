@@ -290,7 +290,7 @@ class AppContainer(private val app: Context) {
             else runCatching {
                 // each copy in its own folder: two picked files can have the same display name
                 val copy = java.io.File(java.io.File(staging, "$n").also { it.mkdirs() }, com.crossdrop.core.protocol.FileNames.sanitize(name))
-                (app.contentResolver.openInputStream(uri) ?: error("cannot open")).use { src -> copy.outputStream().use { src.copyTo(it) } }
+                com.crossdrop.media.MediaLibrary.open(app, uri).use { src -> copy.outputStream().use { src.copyTo(it) } }
                 com.crossdrop.net.OutboxItem("copy", copy.path, name)
             }.getOrNull()
         }

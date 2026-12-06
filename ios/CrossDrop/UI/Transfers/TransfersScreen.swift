@@ -77,9 +77,11 @@ private struct ActiveCard: View {
                 Text("\(Int(g.fraction * 100))%").displayStyle(20, color: CD.accent)
             }
             ProgressBar(fraction: g.fraction, height: 6, glow: true)
-            Text((g.multi ? [tr("{0} of {1} delivered", g.completed, g.sessions.count), g.bytesPerSec > 0 ? Fmt.rate(g.bytesPerSec) : nil]
+            Text((g.multi ? [tr("{0} of {1} delivered", g.completed, g.sessions.count), g.bytesPerSec > 0 ? Fmt.rate(g.bytesPerSec) : nil,
+                             g.secondsLeft.map { Fmt.left($0) }]
                   : [s.currentFileName ?? tr("Establishing a secure channel…"), s.fileProgressLabel,
-                     s.bytesPerSec > 0 ? Fmt.rate(s.bytesPerSec) : nil]).compactMap { $0 }.joined(separator: " · "))
+                     s.bytesPerSec > 0 ? Fmt.rate(s.bytesPerSec) : nil,
+                     s.secondsLeft.map { Fmt.left($0) }]).compactMap { $0 }.joined(separator: " · "))
                 .body(12, CD.textDim).lineLimit(1)
         }
         .accessibilityElement(children: .combine)

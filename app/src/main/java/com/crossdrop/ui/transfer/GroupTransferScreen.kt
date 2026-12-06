@@ -120,6 +120,7 @@ fun GroupTransferScreen(
                     listOfNotNull(
                         "${formatBytes(group.bytesDone)} / ${formatBytes(group.bytesTotal)}",
                         group.bytesPerSec.takeIf { it > 0 }?.let { tr("{0}/s total", formatBytes(it)) },
+                        group.secondsLeft?.let { com.crossdrop.core.transfer.SpeedMeter.left(it) },
                     ).joinToString(" · "),
                     style = monoStyle(13, TextDim),
                 )

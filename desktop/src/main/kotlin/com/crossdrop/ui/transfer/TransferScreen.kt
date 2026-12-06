@@ -334,6 +334,7 @@ private fun ProgressRing(s: SessionState, completed: Boolean, failed: Boolean) {
                         textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = d - 48.dp),
                     )
                     s.fileProgressLabel()?.let { Text(it, color = TextDim, fontSize = 12.sp) }
+                    s.secondsLeft?.let { Text(com.crossdrop.core.transfer.SpeedMeter.left(it), color = TextDim, fontSize = 12.sp) }
                 }
             }
         }

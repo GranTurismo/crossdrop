@@ -25,6 +25,7 @@ import com.crossdrop.core.transfer.InboundRequest
 import com.crossdrop.core.transfer.OutgoingFile
 import com.crossdrop.core.transfer.ReceiveDecision
 import com.crossdrop.core.transfer.SendOptions
+import com.crossdrop.core.transfer.SpeedMeter
 import com.crossdrop.core.transfer.TransferEngine
 import com.crossdrop.core.transfer.TransferEvent
 import com.crossdrop.core.transfer.TrustStore
@@ -70,6 +71,7 @@ data class SessionState(
     val offer: Offer? = null,
     val bytesDone: Long = 0,
     val bytesTotal: Long = 1,
+    /** Bytes per second averaged over about three seconds (see [SpeedMeter]), not the engine's last-tenth-of-a-second sample. */
     val bytesPerSec: Long = 0,
     /** v2 delta: bytes satisfied from local sources instead of the wire. */
     val bytesSkipped: Long = 0,
@@ -92,11 +94,36 @@ data class SessionState(
     val quiet: Boolean = false,
     /** Per-file BLAKE3 roots both sides agreed on, once a v2/v3 transfer completes. */
     val roots: List<String>? = null,
+    /** When [bytesPerSec] was last updated (epoch ms), and when its average started; 0 = not yet. Feed [secondsLeft]. */
+    val speedAt: Long = 0,
+    val speedSince: Long = 0,
 ) {
     val fraction: Float get() = when (status) {
         SessionStatus.COMPLETED -> 1f
         else -> (bytesDone.toFloat() / bytesTotal.coerceAtLeast(1)).coerceIn(0f, 1f)
     }
+
+    /** Seconds until it is done at the current speed; null until the average has run a couple of seconds, or when unknown. */
+    val secondsLeft: Long? get() =
+        if (status != SessionStatus.TRANSFERRING || speedSince <= 0 || speedAt - speedSince < SpeedMeter.MIN_SPAN_MS) null
+        else SpeedMeter.secondsLeft(bytesTotal - bytesDone, bytesPerSec)
+}
+
+/**
+ * This session after a progress report: the engine's speed is the last ~0.1 s, which swings wildly, so it is averaged
+ * over about three seconds ([SpeedMeter.smooth]); the final report (everything done, speed 0) clears it.
+ */
+internal fun SessionState.withProgress(event: TransferEvent.Progress, nowMs: Long): SessionState {
+    val finishing = event.bytesPerSec <= 0L && event.bytesDone >= event.bytesTotal
+    val fresh = bytesPerSec <= 0L
+    return copy(
+        status = SessionStatus.TRANSFERRING, resuming = false,
+        bytesDone = event.bytesDone, bytesTotal = event.bytesTotal,
+        bytesPerSec = if (finishing) 0 else SpeedMeter.smooth(bytesPerSec, speedAt, event.bytesPerSec, nowMs),
+        speedAt = nowMs, speedSince = if (fresh) nowMs else speedSince,
+        bytesSkipped = event.bytesSkipped,
+        currentFileName = event.currentFile.name,
+    )
 }
 
 /**
@@ -125,6 +152,8 @@ data class TransferGroup(val id: String, val sessions: List<SessionState>) {
         if (it.status == SessionStatus.COMPLETED) it.bytesTotal.coerceAtLeast(it.bytesDone) else it.bytesDone
     }
     val bytesPerSec: Long get() = sessions.filter { !it.status.isTerminal }.sumOf { it.bytesPerSec }
+    /** The slowest running device decides when the whole send is done. */
+    val secondsLeft: Long? get() = sessions.filter { !it.status.isTerminal }.mapNotNull { it.secondsLeft }.maxOrNull()
     val fraction: Float get() = (bytesDone.toFloat() / bytesTotal.coerceAtLeast(1)).coerceIn(0f, 1f)
 }
 
@@ -1039,12 +1068,7 @@ class TransferHub(
                         offer = event.offer, status = SessionStatus.AWAITING_ACCEPT,
                         bytesTotal = event.offer.files.sumOf { it.size }.coerceAtLeast(1),
                     )
-                    is TransferEvent.Progress -> cur.copy(
-                        status = SessionStatus.TRANSFERRING, resuming = false,
-                        bytesDone = event.bytesDone, bytesTotal = event.bytesTotal,
-                        bytesPerSec = event.bytesPerSec, bytesSkipped = event.bytesSkipped,
-                        currentFileName = event.currentFile.name,
-                    )
+                    is TransferEvent.Progress -> cur.withProgress(event, System.currentTimeMillis())
                     is TransferEvent.Completed -> cur.copy(
                         status = SessionStatus.COMPLETED, resuming = false, offer = event.offer,
                         bytesDone = cur.bytesTotal.coerceAtLeast(cur.bytesDone), bytesPerSec = 0,

@@ -584,7 +584,11 @@ final class TransferCoordinator: ObservableObject {
             next.bytesTotal = max(offer.files.reduce(0) { $0 + $1.size }, 1)
         case .progress(let done, let total, let bps, let file, let skipped):
             next.status = .transferring
-            next.bytesDone = done; next.bytesTotal = total; next.bytesPerSec = bps
+            // The engine's speed is the last ~0.1 s and swings wildly: show a three-second average instead.
+            let speed = SpeedMeter.advance(SpeedMeter.Reading(bytesPerSec: next.bytesPerSec, at: next.speedAt, since: next.speedSince),
+                                           raw: bps, done: done, total: total, nowMs: Int64(Date().timeIntervalSince1970 * 1000))
+            next.bytesDone = done; next.bytesTotal = total
+            next.bytesPerSec = speed.bytesPerSec; next.speedAt = speed.at; next.speedSince = speed.since
             next.bytesSkipped = skipped; next.currentFileName = file.name
         case .completed(let offer, _):
             next.status = .completed; next.offer = offer; next.bytesPerSec = 0
@@ -690,7 +694,8 @@ extension TransferCoordinator {
                              peerName: kind == "receiving" ? "MacBook Air" : "Pixel 9 Pro",
                              sas: "482913", offer: Offer(transferId: "debug", files: files),
                              bytesDone: Int64(Double(total) * 0.62), bytesTotal: total,
-                             bytesPerSec: 38_000_000, currentFileName: files[0].name, status: .transferring)
+                             bytesPerSec: 38_000_000, speedAt: 10_000, speedSince: 1_000,   // long enough to show a time left
+                             currentFileName: files[0].name, status: .transferring)
         if kind == "done" { s.bytesDone = total; s.bytesPerSec = 0; s.status = .completed }
         sessions.append(s)
         focusedGroupId = s.groupId
