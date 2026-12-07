@@ -93,6 +93,7 @@ fun SettingsScreen(
     onSetBle: (Boolean) -> Unit,
     shakeEnabled: Boolean = true,
     onSetShake: (Boolean) -> Unit = {},
+    onConnectDirectly: () -> Unit = {},
     inboxStats: () -> Pair<Int, Long>,
     onWipeInbox: () -> Unit,
     onClearHistory: () -> Unit,
@@ -210,6 +211,8 @@ fun SettingsScreen(
                         tr("Shake to connect"), tr("Shake two phones at the same time to find each other"),
                         shakeEnabled, onSetShake, icon = CdIcons.Shake,
                     )
+                    RowSeparator()
+                    NavRow(CdIcons.Wifi, tr("Connect directly"), tr("Faster for big files: no router in between"), onConnectDirectly)
                 }
 
                 // ------------------------------------------- wireless drive --

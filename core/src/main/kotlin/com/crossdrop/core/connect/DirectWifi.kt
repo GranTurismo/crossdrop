@@ -48,5 +48,23 @@ object DirectWifi {
 
     /** Whether [localIpv4] is on Android's Wi-Fi Direct subnet, i.e. this device is on a CrossDrop Wi-Fi now. */
     fun onGroupSubnet(localIpv4: String?): Boolean =
-        localIpv4 != null && localIpv4.startsWith("192.168.49.") && localIpv4 != HOST
+        localIpv4 != null && localIpv4.startsWith(SUBNET) && localIpv4 != HOST
+
+    /** Whether [host] is a device at the other end of a CrossDrop Wi-Fi (the phone that made it, or one that joined). */
+    fun isLinkAddress(host: String?): Boolean = host != null && host.startsWith(SUBNET)
+
+    private const val SUBNET = "192.168.49."
+
+    enum class Band { GHZ_5, GHZ_2, ANY }
+
+    /**
+     * The bands to ask the phone for, in order. 5 GHz is several times faster and nearly every device made since about
+     * 2015 has it. Then 2.4 GHz, for a phone that can't host on 5 GHz here and now; then whatever the phone picks.
+     * [widest] is the person's "the other device can't find it": 2.4 GHz straight away, which everything can see.
+     */
+    fun bandsToTry(has5Ghz: Boolean, widest: Boolean): List<Band> =
+        if (has5Ghz && !widest) listOf(Band.GHZ_5, Band.GHZ_2, Band.ANY) else listOf(Band.GHZ_2, Band.ANY)
+
+    /** Whether a network on [mhz] is in the 5 GHz band or above. */
+    fun isFast(mhz: Int): Boolean = mhz >= 4_900
 }

@@ -21,6 +21,10 @@ sealed interface DirectLinkState {
         val oneTap: Boolean = false,
         /** Not [oneTap] because this phone's Wi-Fi was switched off (the CrossDrop Wi-Fi needs it on): worth saying. */
         val wifiWasOff: Boolean = false,
+        /** On 5 GHz: fast, but a few old devices can't see it. */
+        val fast: Boolean = false,
+        /** On 2.4 GHz because the person asked for it ([DirectWifi.bandsToTry] `widest`). */
+        val widest: Boolean = false,
     ) : DirectLinkState {
         /** What the QR code holds: phone cameras read it and offer to join; CrossDrop also reads [host]. */
         val qr: String get() = WifiQr.payload(ssid, password, security, host, port, instanceId)

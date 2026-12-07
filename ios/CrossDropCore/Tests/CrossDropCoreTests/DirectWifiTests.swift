@@ -39,6 +39,8 @@ final class DirectWifiTests: XCTestCase {
         XCTAssertTrue(DirectWifi.isCrossDropWifi("\"DIRECT-CD-CrossDrop\""))
         XCTAssertFalse(DirectWifi.isCrossDropWifi("DIRECT-CD-CrossDrop2"))
         XCTAssertFalse(DirectWifi.isCrossDropWifi(nil))
+        XCTAssertTrue(DirectWifi.isLinkAddress(DirectWifi.host) && DirectWifi.isLinkAddress("192.168.49.23"))
+        XCTAssertFalse(DirectWifi.isLinkAddress("192.168.4.9") || DirectWifi.isLinkAddress(nil))
         XCTAssertTrue(DirectWifi.onGroupSubnet("192.168.49.23"))
         XCTAssertFalse(DirectWifi.onGroupSubnet("192.168.49.1"))
         XCTAssertFalse(DirectWifi.onGroupSubnet("192.168.1.23"))

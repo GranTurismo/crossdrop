@@ -23,7 +23,6 @@ import org.junit.Assert.*
 import org.junit.Test
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
-import java.net.ServerSocket
 import java.security.SecureRandom
 import java.util.Base64
 import java.util.UUID
@@ -44,7 +43,7 @@ class OfferExtrasTest {
         options: SendOptions,
         decide: (InboundRequest) -> ReceiveDecision,
     ): Triple<List<TransferEvent>, List<TransferEvent>, InboundRequest?> = runBlocking {
-        val listener = ServerSocket(0)
+        val listener = loopbackListener()
         var seen: InboundRequest? = null
         val rx = engine("receiver")
         val job = async { rx.receiveRequest(listener.accept()) { req -> seen = req; decide(req) }.toList() }

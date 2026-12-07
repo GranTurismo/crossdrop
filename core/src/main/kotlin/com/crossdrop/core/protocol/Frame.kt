@@ -55,36 +55,65 @@ class FrameIO(
 
     private val header = ByteArray(4)
 
-    fun write(type: FrameType, payload: ByteArray = ByteArray(0)) {
-        var body = ByteArray(1 + payload.size)
-        body[0] = type.code.toByte()
-        payload.copyInto(body, 1)
-        writeCipher?.let { body = it.seal(body) }
-        require(body.size <= MAX_FRAME) { "frame too large: ${body.size}" }
-        val hdr = ByteBuffer.allocate(4).order(ByteOrder.BIG_ENDIAN).putInt(body.size).array()
+    // A transfer is thousands of frames a second. Fresh buffers for each would keep a phone's memory cleaner busy all the way
+    // through, so the ones that never leave this class are used again.
+    private val plain = Scratch()
+    private val frame = Scratch()
+    private val incoming = Scratch()
+
+    /** Sends one frame whose payload is [parts], one after the other. */
+    fun write(type: FrameType, vararg parts: ByteArray) {
+        val plainLen = 1 + parts.sumOf { it.size }
         synchronized(output) {
-            output.write(hdr)
-            output.write(body)
+            val cipher = writeCipher
+            val bodyLen = plainLen + if (cipher != null) RecordCipher.TAG_BYTES else 0
+            require(bodyLen <= MAX_FRAME) { "frame too large: $bodyLen" }
+            // Length and body go out in one write: on a socket without Nagle a separate 4-byte write is a packet of its own.
+            val out = frame.atLeast(4 + bodyLen)
+            ByteBuffer.wrap(out).order(ByteOrder.BIG_ENDIAN).putInt(bodyLen)
+            val body = if (cipher != null) plain.atLeast(plainLen) else out
+            var at = if (cipher != null) 0 else 4
+            body[at++] = type.code.toByte()
+            for (p in parts) { p.copyInto(body, at); at += p.size }
+            cipher?.seal(body, plainLen, out, 4)
+            output.write(out, 0, 4 + bodyLen)
             output.flush()
         }
     }
 
     /** Blocks until a full frame arrives. Throws [EOFException] on clean close. */
-    fun read(): Pair<FrameType, ByteArray> {
-        readFully(header)
+    fun read(): Pair<FrameType, ByteArray> = readFrame().let { it.type to it.body.copyOfRange(1, it.body.size) }
+
+    /** A frame as it arrived: the payload is [body] from index 1 on. The array is the caller's to keep. */
+    class Frame(val type: FrameType, val body: ByteArray)
+
+    /** [read] without copying the payload out of the frame, for the large ones. */
+    fun readFrame(): Frame {
+        readFully(header, header.size)
         val len = ByteBuffer.wrap(header).order(ByteOrder.BIG_ENDIAN).int
         if (len <= 0 || len > MAX_FRAME) throw ProtocolException("bad frame length $len")
-        var body = ByteArray(len)
-        readFully(body)
-        readCipher?.let { body = it.open(body) }
+        val cipher = readCipher
+        val raw = if (cipher != null) incoming.atLeast(len) else ByteArray(len)
+        readFully(raw, len)
+        val body = cipher?.open(raw, len) ?: raw
         if (body.isEmpty()) throw ProtocolException("empty frame body")
-        return FrameType.from(body[0].toInt() and 0xFF) to body.copyOfRange(1, body.size)
+        return Frame(FrameType.from(body[0].toInt() and 0xFF), body)
     }
 
-    private fun readFully(buf: ByteArray) {
+    /** A buffer that is kept between frames, except for the rare huge one (a long list of files). */
+    private class Scratch {
+        private var kept = ByteArray(0)
+        fun atLeast(size: Int): ByteArray = when {
+            size <= kept.size -> kept
+            size > KEEP -> ByteArray(size)
+            else -> ByteArray(minOf(KEEP, maxOf(size, kept.size * 2))).also { kept = it }
+        }
+    }
+
+    private fun readFully(buf: ByteArray, len: Int) {
         var off = 0
-        while (off < buf.size) {
-            val n = input.read(buf, off, buf.size - off)
+        while (off < len) {
+            val n = input.read(buf, off, len - off)
             if (n < 0) throw EOFException("stream closed")
             off += n
         }
@@ -92,5 +121,6 @@ class FrameIO(
 
     companion object {
         const val MAX_FRAME = 4 * 1024 * 1024
+        private const val KEEP = 512 * 1024
     }
 }

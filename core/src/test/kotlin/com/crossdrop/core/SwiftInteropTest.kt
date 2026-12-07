@@ -16,7 +16,6 @@ import org.junit.Test
 import java.io.BufferedReader
 import java.io.ByteArrayInputStream
 import java.io.File
-import java.net.ServerSocket
 import java.nio.file.Files
 import java.util.concurrent.TimeUnit
 import kotlin.random.Random
@@ -77,7 +76,7 @@ class SwiftInteropTest {
     }
 
     private fun swiftSendsToKotlin(swiftV: Int, kotlinV: Int, inbox: File, files: List<File>): List<TransferEvent> = runBlocking {
-        val listener = ServerSocket(0)
+        val listener = loopbackListener()
         val store = FileDeltaStore(inbox)
         val job = async {
             engine("kotlin", kotlinV).receive(listener.accept()) { _, _ ->
@@ -150,7 +149,7 @@ class SwiftInteropTest {
     @Test
     fun `swift announces itself to kotlin`() = runBlocking {
         assumeTrue(cli != null)
-        val listener = ServerSocket(0)
+        val listener = loopbackListener()
         var seen: List<Any>? = null
         val handler = object : com.crossdrop.core.transfer.ControlHandler {
             override fun announced(name: String, instanceId: String, host: String, port: Int, os: String?) { seen = listOf(name, instanceId, host, port) }
@@ -190,7 +189,7 @@ class SwiftInteropTest {
     fun `swift shake reaches kotlin and kotlin shake reaches swift`() = runBlocking {
         assumeTrue(cli != null)
         // Swift → Kotlin
-        val listener = ServerSocket(0)
+        val listener = loopbackListener()
         var seen: List<Any>? = null
         val handler = object : com.crossdrop.core.transfer.ControlHandler {
             override fun shaken(name: String, instanceId: String, host: String, port: Int, os: String?) { seen = listOf(name, instanceId, host, port) }
@@ -278,7 +277,7 @@ class SwiftInteropTest {
     @Test
     fun `a swift send to one of my devices fails unless the receiver proves the pairing`() = runBlocking<Unit> {
         assumeTrue(cli != null)
-        val listener = ServerSocket(0)
+        val listener = loopbackListener()
         val inbox = Files.createTempDirectory("pair-imp").toFile()
         val served = async(kotlinx.coroutines.Dispatchers.IO) {
             engine("impostor", 3).receive(listener.accept()) { _, _ ->
@@ -301,7 +300,7 @@ class SwiftInteropTest {
     @Test
     fun `swift pairs with kotlin, shares its clipboard and sends as one of my devices`() = runBlocking<Unit> {
         assumeTrue(cli != null)
-        val listener = ServerSocket(0)
+        val listener = loopbackListener()
         val inbox = Files.createTempDirectory("pair-sk").toFile()
         val held = java.util.concurrent.CopyOnWriteArrayList<com.crossdrop.core.transfer.PairSecret>()
         val asked = java.util.concurrent.CopyOnWriteArrayList<String>()

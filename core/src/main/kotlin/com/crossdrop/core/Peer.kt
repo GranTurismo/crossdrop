@@ -36,6 +36,11 @@ data class Peer(
     val probeable: Boolean = false,
     /** What the device runs on ([Platforms]), when it said so (TXT `os` or its handshake); null for older builds. */
     val platform: String? = null,
+    /**
+     * Other addresses the same device was seen at (over the router and over a direct link). [endpoint] is the one to use:
+     * [com.crossdrop.core.discovery.PeerLiveness] makes it the best one that answers.
+     */
+    val alternates: List<Endpoint> = emptyList(),
 ) {
     /** Approximate distance in metres from RSSI, for radar placement. */
     val estimatedDistanceMeters: Double?

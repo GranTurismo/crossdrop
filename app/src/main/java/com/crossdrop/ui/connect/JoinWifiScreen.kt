@@ -43,6 +43,7 @@ import com.crossdrop.ui.PillButton
 import com.crossdrop.ui.PillStyle
 import com.crossdrop.ui.theme.Amber
 import com.crossdrop.ui.theme.ScreenGlow
+import com.crossdrop.ui.theme.TextDim
 import com.crossdrop.ui.theme.TextPrimary
 import com.crossdrop.ui.theme.TextSecondary
 import com.crossdrop.ui.theme.displayStyle
@@ -153,6 +154,9 @@ private fun Failure(s: WifiJoin.State.Failed, onRetry: () -> Unit, onScan: () ->
         Text(title, color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
     }
     Text(body, color = TextSecondary, fontSize = 13.sp, lineHeight = 18.sp)
+    if (s.reason == WifiJoin.Failure.NOT_JOINED) {
+        Text(tr("If it's on and still isn't found, tap Switch to 2.4 GHz on that phone."), color = TextDim, fontSize = 13.sp, lineHeight = 18.sp)
+    }
     if (s.reason == WifiJoin.Failure.PERMISSION) {
         PillButton(tr("Allow"), onAllow, Modifier.fillMaxWidth())
         // Refused for good, Android no longer asks: the switch is in the app's settings.

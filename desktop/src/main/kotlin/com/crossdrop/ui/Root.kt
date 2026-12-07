@@ -222,6 +222,8 @@ fun Root(container: AppContainer) {
                         onRename = container::setDeviceName,
                         onSetNsd = container::setNsdEnabled,
                         onRescan = container::restartDiscovery,
+                        // The radar shows how the join is going.
+                        onJoinWifi = { tabName = Tab.RADAR.name; container.directWifi.join() }.takeIf { container.directWifi.supported },
                         inboxStats = { container.inbox.list().let { it.size to it.sumOf { f -> f.size } } },
                         onWipeInbox = {
                             container.inbox.shredAll()

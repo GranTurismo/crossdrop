@@ -95,7 +95,8 @@ class DirectLink(
         return !lm.isLocationEnabled
     }
 
-    fun start() = onMain {
+    /** [widest]: use 2.4 GHz, which every device can see, instead of the faster 5 GHz. */
+    fun start(widest: Boolean = false) = onMain {
         val wifi = wifi ?: run { machine.refuse(DirectLinkFailure.OTHER); return@onMain }
         if (missingPermission() != null) { machine.refuse(DirectLinkFailure.PERMISSION); return@onMain }
         if (locationBlocked()) { machine.refuse(DirectLinkFailure.LOCATION_OFF); return@onMain }
@@ -109,9 +110,12 @@ class DirectLink(
             if (machine.timedOut(request)) { cancelJobs(); removeOurGroup(retry = true) }
         }
         // Wi-Fi Direct needs Wi-Fi switched on (it doesn't have to be connected anywhere); the hotspot doesn't.
-        if (p2p != null && wifi.isWifiEnabled) startGroup(request)
+        if (p2p != null && wifi.isWifiEnabled) startGroup(request, widest)
         else startHotspot(request, wifiWasOff = !wifi.isWifiEnabled)
     }
+
+    /** The same network again on the other band. Whoever joined has to join again. */
+    fun restart(widest: Boolean) = onMain { stop(); start(widest) }
 
     /** Stops the network, or cancels a start that hasn't answered yet (its late answer is undone on arrival). */
     fun stop() = onMain {
@@ -153,19 +157,22 @@ class DirectLink(
     }
 
     @SuppressLint("MissingPermission")
-    private fun startGroup(request: Int) {
+    private fun startGroup(request: Int, widest: Boolean) {
         if (!machine.pending(request)) return
         val p2p = p2p
         val ch = channel()
         if (p2p == null || ch == null) { startHotspot(request); return }
+        val attempt = Attempt(
+            request, ch, DirectWifi.bandsToTry(has5Ghz = runCatching { wifi?.is5GHzBandSupported == true }.getOrDefault(false), widest), widest,
+        )
         try {
             p2p.requestGroupInfo(ch) { existing ->
                 when {
                     !machine.pending(request) -> Unit
-                    existing == null -> createGroup(request, ch, WifiP2pConfig.GROUP_OWNER_BAND_2GHZ)
+                    existing == null -> createGroup(attempt)
                     // Ours, left over (a Stop still removing it, or the app was closed with it up): start afresh.
                     existing.isGroupOwner && isOurs(existing) ->
-                        p2p.removeGroup(ch, after { createGroup(request, ch, WifiP2pConfig.GROUP_OWNER_BAND_2GHZ) })
+                        p2p.removeGroup(ch, after { launchJob { awaitNoGroup(ch); createGroup(attempt) } })
                     // Another Wi-Fi Direct connection is running (Quick Share, a printer…): leave it alone.
                     else -> { Log.i(TAG, "another Wi-Fi Direct group is up: using the hotspot"); startHotspot(request) }
                 }
@@ -176,13 +183,33 @@ class DirectLink(
         }
     }
 
+    /** One try at the group: [bands] are the ones left, the first is asked for now; [busy] counts "ask again later" answers. */
+    private data class Attempt(
+        val request: Int, val ch: WifiP2pManager.Channel, val bands: List<DirectWifi.Band>, val widest: Boolean, val busy: Int = 0,
+    ) {
+        /** The next band, or null when this was the last. */
+        fun next(): Attempt? = copy(bands = bands.drop(1), busy = 0).takeIf { it.bands.isNotEmpty() }
+    }
+
+    /** "Removed" is answered while the old group is still going down, and the system refuses a new one until it has. */
+    private suspend fun awaitNoGroup(ch: WifiP2pManager.Channel) {
+        repeat(10) { if (groupInfo(ch) == GroupInfo.None) return; delay(300) }
+    }
+
     /**
-     * Asks for the group. 2.4 GHz first (every laptop and phone can see it); if the phone can't host there right
-     * now (its own Wi-Fi on another channel and no second radio), let it choose; then the hotspot.
+     * Asks for the group on the first of its bands ([DirectWifi.bandsToTry]: 5 GHz is several times faster). If the phone
+     * can't host there right now (no such band in this country, its own Wi-Fi on another channel and no second radio),
+     * the next band; then the hotspot.
      */
     @SuppressLint("MissingPermission")
-    private fun createGroup(request: Int, ch: WifiP2pManager.Channel, band: Int) {
+    private fun createGroup(attempt: Attempt) {
+        val (request, ch, bands, _, busy) = attempt
         if (!machine.pending(request)) return
+        val band = when (bands.first()) {
+            DirectWifi.Band.GHZ_5 -> WifiP2pConfig.GROUP_OWNER_BAND_5GHZ
+            DirectWifi.Band.GHZ_2 -> WifiP2pConfig.GROUP_OWNER_BAND_2GHZ
+            DirectWifi.Band.ANY -> WifiP2pConfig.GROUP_OWNER_BAND_AUTO
+        }
         val p2p = p2p ?: return startHotspot(request)
         val config = runCatching {
             WifiP2pConfig.Builder()
@@ -197,15 +224,17 @@ class DirectLink(
                 override fun onSuccess() {
                     markGroupUp(true)
                     // A stale "yes" (stopped or timed out meanwhile): undo it, unless a newer request is under way.
-                    if (machine.pending(request)) launchJob { awaitGroup(request, ch) } else removeOurGroup(retry = true)
+                    if (machine.pending(request)) launchJob { awaitGroup(attempt) } else removeOurGroup(retry = true)
                 }
 
                 override fun onFailure(reason: Int) {
-                    Log.w(TAG, "createGroup(band=$band) failed: ${reasonName(reason)}")
-                    if (band == WifiP2pConfig.GROUP_OWNER_BAND_2GHZ && reason != WifiP2pManager.P2P_UNSUPPORTED) {
-                        createGroup(request, ch, WifiP2pConfig.GROUP_OWNER_BAND_AUTO)
-                    } else {
-                        startHotspot(request)
+                    Log.w(TAG, "createGroup(${bands.first()}) failed: ${reasonName(reason)}")
+                    when {
+                        reason == WifiP2pManager.P2P_UNSUPPORTED -> startHotspot(request)
+                        // Busy is about the moment (an old group going down), not the band: ask for the same one again.
+                        reason == WifiP2pManager.BUSY && busy < BUSY_RETRIES ->
+                            launchJob { delay(BUSY_WAIT_MS); createGroup(attempt.copy(busy = busy + 1)) }
+                        else -> tryNext(attempt)
                     }
                 }
             })
@@ -215,9 +244,16 @@ class DirectLink(
         }
     }
 
+    private fun tryNext(attempt: Attempt) {
+        val next = attempt.next()
+        if (next != null) createGroup(next) else startHotspot(attempt.request)
+    }
+
     /** The group forms a moment after "success": wait for it, then show it (or undo it if the request went stale). */
-    private suspend fun awaitGroup(request: Int, ch: WifiP2pManager.Channel) {
-        repeat(GROUP_WAIT_TRIES) {
+    private suspend fun awaitGroup(attempt: Attempt) {
+        val (request, ch, bands) = attempt
+        // A phone that can't do 5 GHz here may still say yes: don't spend the whole start on it.
+        repeat(if (bands.first() == DirectWifi.Band.GHZ_5) GROUP_WAIT_TRIES_5GHZ else GROUP_WAIT_TRIES) {
             if (!machine.pending(request)) { removeOurGroup(retry = true); return }
             val g = (groupInfo(ch) as? GroupInfo.Up)?.group
             val name = g?.networkName
@@ -225,10 +261,12 @@ class DirectLink(
                 val ours = DirectWifi.isCrossDropWifi(name) && g.passphrase == DirectWifi.PASSWORD
                 // A maker that ignores the name we asked for still made a working network: show what it made.
                 if (!ours) ownGroupName = name
-                val on = if (ours) DirectLinkState.On(DirectWifi.SSID, DirectWifi.PASSWORD, "WPA", oneTap = true)
-                else DirectLinkState.On(name, g.passphrase, "WPA")
+                val on = (
+                    if (ours) DirectLinkState.On(DirectWifi.SSID, DirectWifi.PASSWORD, "WPA", oneTap = true)
+                    else DirectLinkState.On(name, g.passphrase, "WPA")
+                    ).copy(fast = DirectWifi.isFast(g.frequency), widest = attempt.widest)
                 if (!machine.started(request, on)) { removeOurGroup(retry = true); return }
-                Log.i(TAG, "CrossDrop Wi-Fi is on (${g.`interface`}, ${if (ours) "one-tap" else "own name"})")
+                Log.i(TAG, "CrossDrop Wi-Fi is on (${g.`interface`}, ${g.frequency} MHz, ${if (ours) "one-tap" else "own name"})")
                 running(request)
                 val iface = g.`interface`
                 launchJob { findAddress(request) { iface?.let(::ipv4Of) ?: groupIpv4() } }
@@ -237,10 +275,10 @@ class DirectLink(
             }
             delay(GROUP_WAIT_STEP_MS)
         }
-        // Said yes but never formed one: undo it and use the hotspot instead.
-        Log.w(TAG, "group never came up: using the hotspot")
-        removeOurGroup(retry = true)
-        startHotspot(request)
+        // Said yes but never formed one: on to the next band, or undo it and use the hotspot instead.
+        Log.w(TAG, "group never came up (${bands.first()})")
+        if (attempt.next() == null) removeOurGroup(retry = true)
+        tryNext(attempt)
     }
 
     /** While on, check now and then that the group still exists (Wi-Fi switched off, the system ended it). */
@@ -495,12 +533,15 @@ class DirectLink(
         const val TAG = "DirectLink"
         const val KEY_GROUP_UP = "group_up"
         /** Room for a Wi-Fi Direct attempt (and its retry) plus the hotspot after it. */
-        val START_TIMEOUT = 25.seconds
+        val START_TIMEOUT = 35.seconds
 
         /** A forgotten network shouldn't run (and drain the battery) forever. */
         val AUTO_STOP = 30.minutes
         const val GROUP_WAIT_TRIES = 20
+        const val GROUP_WAIT_TRIES_5GHZ = 12
         const val GROUP_WAIT_STEP_MS = 500L
+        const val BUSY_RETRIES = 3
+        const val BUSY_WAIT_MS = 700L
         const val WATCH_MS = 5_000L
         const val ERROR_NO_CHANNEL = WifiManager.LocalOnlyHotspotCallback.ERROR_NO_CHANNEL
         const val ERROR_INCOMPATIBLE_MODE = WifiManager.LocalOnlyHotspotCallback.ERROR_INCOMPATIBLE_MODE

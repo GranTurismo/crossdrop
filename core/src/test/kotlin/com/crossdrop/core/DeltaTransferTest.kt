@@ -17,7 +17,6 @@ import org.junit.Test
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
-import java.net.ServerSocket
 import java.nio.file.Files
 import java.util.UUID
 import kotlin.random.Random
@@ -85,7 +84,7 @@ class DeltaTransferTest {
         receiverVersion: Int = com.crossdrop.core.protocol.PROTOCOL_VERSION,
         store: com.crossdrop.core.delta.DeltaReceiver = FileDeltaStore(inboxDir),
     ): Pair<List<TransferEvent>, List<TransferEvent>> = runBlocking {
-        val listener = ServerSocket(0)
+        val listener = loopbackListener()
         val sink = Sink()
         val serverJob = async {
             engine("receiver", receiverVersion).receive(listener.accept()) { _, _ ->
@@ -235,7 +234,7 @@ class DeltaTransferTest {
     fun `v1 peer without version field falls back to DATA path`() = runBlocking {
         val dir = Files.createTempDirectory("delta").toFile()
         val store = FileDeltaStore(dir)
-        val listener = ServerSocket(0)
+        val listener = loopbackListener()
         val payload = content(300_000)
         val meta = FileMeta("old-peer.bin", payload.size.toLong())
 
@@ -413,7 +412,7 @@ class DeltaTransferTest {
         var firstProgressAt = 0L
         var startedAt = 0L
         val (client, _) = runBlocking {
-            val listener = ServerSocket(0)
+            val listener = loopbackListener()
             val store = FileDeltaStore(dir)
             val serverJob = async {
                 engine("receiver").receive(listener.accept()) { _, _ ->

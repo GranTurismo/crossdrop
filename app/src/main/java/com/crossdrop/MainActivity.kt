@@ -70,17 +70,17 @@ class MainActivity : ComponentActivity() {
         if (!BuildConfig.DEBUG) return
         // -e dev_skip_welcome 1 — a fresh install goes straight to the radar (the first-run tour would cover it).
         if (intent?.hasExtra("dev_skip_welcome") == true) container.welcomeSeen = true
-        // -e dev_directlink on|own|fail — shows the "Connect directly" states without a network (emulators can't make
-        // one): on = the CrossDrop Wi-Fi, own = the fallback hotspot with a name of the system's choosing.
+        // -e dev_directlink on|wide|own|fail — shows the "Connect directly" states without a network (emulators can't make
+        // one): on = the CrossDrop Wi-Fi (5 GHz), wide = the same on 2.4 GHz, own = the fallback hotspot with a name of the system's choosing.
         intent?.getStringExtra("dev_directlink")?.let {
             // The code carries this device's real address and port, so another emulator can "scan" it.
             android.os.Handler(mainLooper).postDelayed({
                 val ip = com.crossdrop.net.LocalIp.wifiIpv4()
                 container.directLink.forceStateForDebug(
                     when (it) {
-                        "on" -> com.crossdrop.core.connect.DirectLinkState.On(
+                        "on", "wide" -> com.crossdrop.core.connect.DirectLinkState.On(
                             com.crossdrop.core.connect.DirectWifi.SSID, com.crossdrop.core.connect.DirectWifi.PASSWORD, "WPA",
-                            ip, container.listenerPort.value, container.instanceId, oneTap = true,
+                            ip, container.listenerPort.value, container.instanceId, oneTap = true, fast = it == "on", widest = it == "wide",
                         )
                         "own" -> com.crossdrop.core.connect.DirectLinkState.On(
                             "AndroidShare_4821", "k9Qm-x2Lp", "WPA", ip, container.listenerPort.value, container.instanceId,

@@ -16,7 +16,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.net.ServerSocket
 import kotlin.math.sin
 
 /** Shake to connect: the matcher, the gesture, and the SHAKE exchange. */
@@ -103,7 +102,7 @@ class ShakeTest {
 
     @Test
     fun `SHAKE reaches the listener with the sender's address and port`() = runBlocking {
-        val listener = ServerSocket(0)
+        val listener = loopbackListener()
         var seen: List<Any>? = null
         val handler = object : ControlHandler {
             override fun shaken(name: String, instanceId: String, host: String, port: Int, os: String?) { seen = listOf(name, instanceId, host, port) }

@@ -16,7 +16,6 @@ import org.junit.Assert.*
 import org.junit.Test
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
-import java.net.ServerSocket
 import java.util.UUID
 import kotlin.random.Random
 
@@ -37,7 +36,7 @@ class TransferEngineTest {
 
     @Test
     fun `loopback transfer ships bytes intact`() = runBlocking {
-        val listener = ServerSocket(0)
+        val listener = loopbackListener()
         val endpoint = Endpoint("127.0.0.1", listener.localPort)
         val payload = Random.nextBytes(3 * 1024 * 1024 + 123) // cross several chunk frames
         val payload2 = Random.nextBytes(10)                  // second file, exercises index switch
@@ -77,7 +76,7 @@ class TransferEngineTest {
 
     @Test
     fun `declined offer completes without data`() = runBlocking {
-        val listener = ServerSocket(0)
+        val listener = loopbackListener()
         val endpoint = Endpoint("127.0.0.1", listener.localPort)
         val payload = ByteArray(1000) { 1 }
 
@@ -101,7 +100,7 @@ class TransferEngineTest {
 
     @Test
     fun `empty file materializes on receiver`() = runBlocking {
-        val listener = ServerSocket(0)
+        val listener = loopbackListener()
         val endpoint = Endpoint("127.0.0.1", listener.localPort)
 
         val sink = MemorySink()
@@ -126,7 +125,7 @@ class TransferEngineTest {
 
     @Test
     fun `sender cancellation reaches receiver as CANCEL`() = runBlocking {
-        val listener = ServerSocket(0)
+        val listener = loopbackListener()
         val endpoint = Endpoint("127.0.0.1", listener.localPort)
         val payload = Random.nextBytes(4 * 1024 * 1024)
 

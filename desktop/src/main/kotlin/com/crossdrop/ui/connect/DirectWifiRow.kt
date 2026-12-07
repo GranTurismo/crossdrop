@@ -80,6 +80,9 @@ fun DirectWifiRow(
                 ChipButton(tr("Try again"), onRetry, fg = OnAccent, bg = Accent, height = 34.dp, fontSize = 13)
                 ChipButton(tr("Show me how"), onGuide, height = 34.dp, fontSize = 13)
             }
+            if ((state as DirectWifiJoin.State.Failed).reason == DirectWifiJoin.Failure.NOT_FOUND) {
+                Text(tr("If it's on and still isn't found, tap Switch to 2.4 GHz on that phone."), color = TextDim, fontSize = 12.sp, lineHeight = 17.sp)
+            }
         }
     }
 }

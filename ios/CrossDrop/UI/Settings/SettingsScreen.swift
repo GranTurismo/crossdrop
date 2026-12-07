@@ -6,6 +6,8 @@ struct SettingsScreen: View {
     @ObservedObject var inbox: InboxStore
     @ObservedObject var history: HistoryStore
     var onShowWelcome: () -> Void = {}
+    /// Join a phone's CrossDrop Wi-Fi; nil where this device can't from inside the app (Mac).
+    var onJoinWifi: (() -> Void)? = nil
     @Environment(\.navInset) private var navInset
     @State private var renaming = false
     @State private var renameText = ""
@@ -50,6 +52,11 @@ struct SettingsScreen: View {
                             container.restartDiscovery()
                             rescanned = true
                             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { rescanned = false }
+                        }
+                        if let onJoinWifi {
+                            RowSeparator()
+                            NavRow(icon: CdIcons.wifi, title: tr("Join a CrossDrop Wi-Fi"),
+                                   subtitle: tr("Faster for big files: no router in between"), action: onJoinWifi)
                         }
                     }
 

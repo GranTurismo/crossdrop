@@ -42,31 +42,62 @@ object FastCdc {
         avgSize: Int = AVG,
         maxSize: Int = MAX,
     ): Sequence<Pair<ByteArray, Long>> = sequence {
-        // Direct array writes — ByteArrayOutputStream.write(int) costs ~4x more.
         val chunk = ByteArray(maxSize)
         val buf = ByteArray(64 * 1024)
-        var fp = 0L
+        val scan = Scan(minSize, avgSize, maxSize)
         var offset = 0L
-        var chunkLen = 0
 
         while (true) {
             val n = input.read(buf)
             if (n < 0) break
-            for (i in 0 until n) {
-                val b = buf[i]
-                chunk[chunkLen++] = b
-                if (chunkLen >= minSize) {
-                    fp = (fp shl 1) + (GEAR[b.toInt() and 0xFF].toLong() and 0xFFFF_FFFFL)
-                    val mask = if (chunkLen < avgSize) MASK_S else MASK_L
-                    if ((fp and mask.toLong()) == 0L || chunkLen >= maxSize) {
-                        yield(chunk.copyOf(chunkLen) to offset)
-                        offset += chunkLen
-                        chunkLen = 0; fp = 0
-                    }
+            var i = 0
+            while (i < n) {
+                val had = scan.chunkLen
+                val end = scan.advance(buf, i, n)
+                System.arraycopy(buf, i, chunk, had, end - i)
+                i = end
+                if (scan.cut) {
+                    yield(chunk.copyOf(scan.chunkLen) to offset)
+                    offset += scan.chunkLen
+                    scan.reset()
                 }
             }
         }
-        if (chunkLen > 0) yield(chunk.copyOf(chunkLen) to offset)
+        if (scan.chunkLen > 0) yield(chunk.copyOf(scan.chunkLen) to offset)
+    }
+
+    /**
+     * The cut-point search, kept out of the coroutine above so the runtime can compile it as the tight loop it is. The byte
+     * that makes a chunk [minSize] long is the first one hashed; everything before it is skipped, since nothing can be cut there.
+     * Only the low 17 bits of the rolling hash are ever tested, so an Int holds all that matters.
+     */
+    private class Scan(private val minSize: Int, private val avgSize: Int, private val maxSize: Int) {
+        var chunkLen = 0
+            private set
+        var cut = false
+            private set
+        private var fp = 0
+
+        fun reset() { chunkLen = 0; fp = 0; cut = false }
+
+        /** Takes bytes of [buf] from [from] up to [to] or the next cut; returns where it stopped and sets [cut]. */
+        fun advance(buf: ByteArray, from: Int, to: Int): Int {
+            val gear = GEAR
+            var i = from
+            var len = chunkLen
+            var h = fp
+            if (len < minSize - 1) {
+                val skip = minOf(minSize - 1 - len, to - i)
+                i += skip; len += skip
+            }
+            while (i < to) {
+                h = (h shl 1) + gear[buf[i++].toInt() and 0xFF]
+                len++
+                if ((h and (if (len < avgSize) MASK_S else MASK_L)) == 0 || len >= maxSize) { cut = true; break }
+            }
+            chunkLen = len; fp = h
+            return i
+        }
     }
 
     /** Convenience: materialize a byte array's chunks. */
