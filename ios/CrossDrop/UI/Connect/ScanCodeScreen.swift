@@ -267,6 +267,10 @@ struct CrossDropWifiStatusRow: View {
                         ChipButton(text: tr("Scan a code instead"), height: 34, fontSize: 13) { join.dismiss(); onScan() }
                     }
                     .padding(.leading, 16)
+                    if reason == .notJoined {
+                        Text(tr("If it's on and still isn't found, tap Switch to 2.4 GHz on that phone.")).body(12, CD.textDim)
+                            .fixedSize(horizontal: false, vertical: true).padding(.horizontal, 16)
+                    }
                 }
             default:
                 EmptyView()

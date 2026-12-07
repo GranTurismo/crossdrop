@@ -46,6 +46,9 @@ public enum DirectWifi {
     /// Whether `localIPv4` is on Android's Wi-Fi Direct subnet, i.e. this device is on a CrossDrop Wi-Fi now.
     public static func onGroupSubnet(_ localIPv4: String?) -> Bool {
         guard let ip = localIPv4 else { return false }
-        return ip.hasPrefix("192.168.49.") && ip != host
+        return isLinkAddress(ip) && ip != host
     }
+
+    /// Whether `address` is a device at the other end of a CrossDrop Wi-Fi.
+    public static func isLinkAddress(_ address: String?) -> Bool { address?.hasPrefix("192.168.49.") == true }
 }

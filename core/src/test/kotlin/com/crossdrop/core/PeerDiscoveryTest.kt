@@ -21,7 +21,6 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.net.ServerSocket
 import java.net.Socket
 import java.util.concurrent.atomic.AtomicBoolean
 
@@ -122,9 +121,58 @@ class PeerDiscoveryTest {
         scope.cancel()
     }
 
+    private val router = Endpoint("192.168.1.20", 40_000)
+    private val link = Endpoint("192.168.49.7", 40_000)
+
+    private fun seen(at: Endpoint, name: String = "Mac") = mapOf("m" to nsd("m", name).copy(endpoint = at))
+
+    @Test
+    fun `a device seen over the router and over a direct link prefers the link and keeps both addresses`() {
+        for (order in listOf(listOf(seen(router), seen(link, "other")), listOf(seen(link), seen(router, "other")))) {
+            val p = mergePeers(order).getValue("m")
+            assertEquals(link, p.endpoint)
+            assertEquals(listOf(router), p.alternates)
+            assertEquals("Mac", p.name)       // the first source still speaks for who it is
+        }
+        // Seen twice at one address, or at two ordinary ones: the first source's stays in front.
+        assertEquals(emptyList<Endpoint>(), mergePeers(listOf(seen(router), seen(router))).getValue("m").alternates)
+        val other = Endpoint("10.0.0.5", 40_000)
+        assertEquals(router to listOf(other), mergePeers(listOf(seen(router), seen(other))).getValue("m").let { it.endpoint to it.alternates })
+    }
+
+    @Test
+    fun `a device moves to the direct link when it answers there and back to the router when the link ends`() = runBlocking {
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+        val source = MutableStateFlow(mergePeers(listOf(seen(router))))
+        val answering = java.util.concurrent.ConcurrentHashMap.newKeySet<Endpoint>().apply { add(router) }
+        val live = PeerLiveness(scope, source, intervalMs = 40, dropAfterMisses = 2, probe = { it in answering })
+        fun now() = live.peers.value["m"]?.endpoint
+        try {
+            awaitUntil("over the router") { now() == router }
+            // The link's address is known but doesn't answer yet: nothing changes.
+            source.value = mergePeers(listOf(seen(router), seen(link)))
+            delay(200)
+            assertEquals(router, now())
+            answering += link
+            awaitUntil("over the link") { now() == link }
+            assertEquals(listOf(router), live.peers.value.getValue("m").alternates)
+            // It left the router's Wi-Fi, whose record lingers: still there, over the link.
+            answering -= router
+            delay(200)
+            assertEquals(link, now())
+            // The link ended and it is back on the router: found there without waiting for the old address to expire.
+            answering -= link; answering += router
+            awaitUntil("back over the router") { now() == router }
+            answering -= router
+            awaitUntil("gone") { now() == null }
+        } finally {
+            scope.cancel()
+        }
+    }
+
     @Test
     fun `tcpProbe tells a listening port from a closed one`() = runBlocking {
-        val open = ServerSocket(0)
+        val open = loopbackListener()
         val port = open.localPort
         assertTrue(tcpProbe(Endpoint("127.0.0.1", port)))
         open.close()
@@ -136,7 +184,7 @@ class PeerDiscoveryTest {
 
     @Test
     fun `a bare connect-and-close is not a failed transfer`() = runBlocking {
-        val listener = ServerSocket(0)
+        val listener = loopbackListener()
         val engine = TransferEngine(SessionIdentity(), { "receiver" }, "ab12cd34")
         Socket("127.0.0.1", listener.localPort).close()
         val events = engine.receive(listener.accept()) { _, _ -> ReceiveDecision.Reject("n/a") }.toList()

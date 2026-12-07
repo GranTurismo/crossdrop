@@ -22,7 +22,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
-import java.net.ServerSocket
 import java.security.SecureRandom
 
 /** Announce, pairing, recognising a paired device, backup checks and pairing proofs on offers. */
@@ -40,7 +39,7 @@ class ControlTest {
         decide: (com.crossdrop.core.transfer.InboundRequest) -> ReceiveDecision = { ReceiveDecision.Reject() },
         block: suspend (Endpoint) -> T,
     ): Pair<T, List<TransferEvent>> = runBlocking {
-        val listener = ServerSocket(0)
+        val listener = loopbackListener()
         val served = async { rxEngine.receiveRequest(listener.accept(), handler) { decide(it) }.toList() }
         val result = block(Endpoint("127.0.0.1", listener.localPort))
         val events = served.await()

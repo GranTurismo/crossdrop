@@ -598,8 +598,12 @@ final class AppContainer: ObservableObject {
 
     private func sightedPeers() -> [Peer] {
         var merged = bonjour
-        // After Bonjour: for a device seen both ways, its own advert speaks for it.
-        for (k, v) in announced.peers where merged[k] == nil { merged[k] = v }
+        // After Bonjour: for a device seen both ways, its own advert speaks for it. Except for where it is while we are on its
+        // CrossDrop Wi-Fi: the advert may still carry its address on the router's network, which we left.
+        for (k, v) in announced.peers {
+            if merged[k] == nil { merged[k] = v }
+            else if DirectWifi.isLinkAddress(v.host), !DirectWifi.isLinkAddress(merged[k]?.host) { merged[k]?.host = v.host; merged[k]?.port = v.port }
+        }
         for (k, v) in vaultBeacons { merged[k] = v }
         for (k, v) in manual { merged[k] = v }
         return Array(merged.values)

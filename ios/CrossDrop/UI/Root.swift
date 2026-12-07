@@ -200,7 +200,9 @@ struct RootView: View {
             case .inbox:
                 InboxScreen(inbox: container.inbox)
             case .settings:
-                SettingsScreen(inbox: container.inbox, history: container.history, onShowWelcome: { welcome = true })
+                SettingsScreen(inbox: container.inbox, history: container.history, onShowWelcome: { welcome = true },
+                               // The radar shows how the join is going.
+                               onJoinWifi: WifiJoin.supported ? { tab = .radar; container.wifiJoin.joinCrossDropWifi() } : nil)
             }
         }
     }

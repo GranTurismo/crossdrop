@@ -60,6 +60,16 @@ class DirectWifiTest {
     }
 
     @Test
+    fun `5 GHz is tried first, 2,4 GHz when the phone can't or the person asks for it`() {
+        val (fast, wide, any) = DirectWifi.Band.entries
+        assertEquals(listOf(fast, wide, any), DirectWifi.bandsToTry(has5Ghz = true, widest = false))
+        assertEquals(listOf(wide, any), DirectWifi.bandsToTry(has5Ghz = true, widest = true))
+        assertEquals(listOf(wide, any), DirectWifi.bandsToTry(has5Ghz = false, widest = false))
+        assertTrue(DirectWifi.isFast(5_180) && DirectWifi.isFast(5_745) && DirectWifi.isFast(5_955))
+        assertFalse(DirectWifi.isFast(2_437) || DirectWifi.isFast(0))      // 0: the phone didn't say
+    }
+
+    @Test
     fun `its code is an ordinary Wi-Fi code for phone cameras and still carries the address for CrossDrop`() {
         val on = DirectLinkState.On(
             DirectWifi.SSID, DirectWifi.PASSWORD, "WPA", "192.168.49.1", 40123, "0123456789abcdef", oneTap = true,

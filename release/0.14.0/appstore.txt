@@ -1,0 +1,1 @@
+You can now join a CrossDrop Wi-Fi from Settings on iPhone and iPad at any time, and files take that direct link instead of going through the router while it's on. If the network can't be found, CrossDrop now tells you what to try. Everything stays end-to-end encrypted, straight between your devices.

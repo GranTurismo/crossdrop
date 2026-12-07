@@ -20,7 +20,7 @@ class Blake3 {
     private var chunksSoFar = 0L
     private val stack = ArrayDeque<IntArray>()   // subtree CVs, oldest → newest
 
-    // Hot-path scratch — compressBlock() runs once per 64 bytes and must not allocate.
+    // Hot-path scratch — compressBlock() runs once per 64 bytes and must not allocate, endChunk() once per KB (and hardly may).
     private val state = IntArray(16)
     private val msg = IntArray(16)
     private val outWords = IntArray(16)
@@ -71,13 +71,15 @@ class Blake3 {
 
     /** Emit the finished 1024-byte chunk's CV and merge complete subtrees. */
     private fun endChunk() {
-        val out = Out(cv, words(block, blockLen), chunkCounter, blockLen,
-            flags() or CHUNK_END)
+        loadWords(block, blockLen, msg)
+        compressInto(cv, msg, chunkCounter, blockLen, flags() or CHUNK_END, state, outWords)
         chunksSoFar++
         var tc = chunksSoFar
-        var cvOut = out.chainingValue()
-        while (tc % 2 == 0L) {
-            cvOut = parentCv(stack.removeLast(), cvOut)
+        val cvOut = outWords.copyOf(8)
+        while (tc % 2 == 0L) {          // cvOut becomes the parent of the last subtree and itself
+            stack.removeLast().copyInto(msg, 0); cvOut.copyInto(msg, 8)
+            compressInto(IV, msg, 0, 64, PARENT, state, outWords)
+            outWords.copyInto(cvOut, 0, 0, 8)
             tc = tc shr 1
         }
         stack.addLast(cvOut)
@@ -134,9 +136,6 @@ class Blake3 {
         private const val ROOT = 8
         private const val BLOCKS_PER_CHUNK = 16          // 1024 bytes
         private val PERM = intArrayOf(2, 6, 3, 10, 7, 0, 4, 13, 1, 11, 12, 5, 9, 14, 15, 8)
-
-        private fun parentCv(left: IntArray, right: IntArray): IntArray =
-            parentOut(left, right).chainingValue()
 
         private fun parentOut(left: IntArray, right: IntArray): Out {
             val block = IntArray(16)
@@ -209,7 +208,7 @@ class Blake3 {
 
         // ------------------------------------------------------------ util --
 
-        fun hash(bytes: ByteArray): ByteArray = Blake3().also { it.update(bytes) }.digest()
+        fun hash(bytes: ByteArray, offset: Int = 0): ByteArray = Blake3().also { it.update(bytes, offset) }.digest()
 
         fun hash(input: InputStream): ByteArray {
             val h = Blake3(); h.update(input); return h.digest()

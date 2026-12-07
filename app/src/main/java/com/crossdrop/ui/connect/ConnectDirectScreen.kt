@@ -68,12 +68,13 @@ import com.crossdrop.ui.theme.monoStyle
  * this phone ([DirectLink]); the other device joins it in one tap with CrossDrop ([onJoin] on their side), or by
  * typing the name and password shown here (a laptop), or by scanning the code with a camera. [onScan] is the older
  * code route, for a phone that could only make a network of its own naming. [nearbyNames] are the devices the radar
- * currently sees, used to notice who joined.
+ * currently sees and [linkedNames] the ones it reaches over this network, used to notice who joined.
  */
 @Composable
 fun ConnectDirectScreen(
     link: DirectLink,
     nearbyNames: List<String>,
+    linkedNames: List<String>,
     onClose: () -> Unit,
     onGuide: () -> Unit,
     onScan: () -> Unit,
@@ -123,7 +124,9 @@ fun ConnectDirectScreen(
                         onScan = onScan,
                     ) else Starting(onCancel = { link.stop(); onClose() })
                     DirectLinkState.Starting -> Starting(onCancel = { link.stop(); onClose() })
-                    is DirectLinkState.On -> Ready(s, nearbyNames, onStop = { link.stop(); onClose() }, onDone = onClose)
+                    is DirectLinkState.On -> Ready(
+                        s, nearbyNames, linkedNames, onStop = { link.stop(); onClose() }, onDone = onClose, onBand = link::restart,
+                    )
                     is DirectLinkState.Failed -> Problem(s.reason, onRetry = ::begin, onGuide = onGuide, onJoin = onJoin, context = context)
                 }
             }
@@ -193,10 +196,13 @@ private fun Starting(onCancel: () -> Unit) {
 }
 
 @Composable
-private fun Ready(s: DirectLinkState.On, nearbyNames: List<String>, onStop: () -> Unit, onDone: () -> Unit) {
-    // Who was already on the radar when the link came up doesn't count as "joined".
+private fun Ready(
+    s: DirectLinkState.On, nearbyNames: List<String>, linkedNames: List<String>,
+    onStop: () -> Unit, onDone: () -> Unit, onBand: (widest: Boolean) -> Unit,
+) {
+    // Who was already on the radar when the link came up (over the router) only counts once it is reached over the link.
     val before = remember(s.ssid) { nearbyNames.toSet() }
-    val joined = nearbyNames.firstOrNull { it !in before }
+    val joined = linkedNames.firstOrNull() ?: nearbyNames.firstOrNull { it !in before }
 
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
         Text(
@@ -240,6 +246,12 @@ private fun Ready(s: DirectLinkState.On, nearbyNames: List<String>, onStop: () -
             }
         }
         if (joined != null) PillButton(tr("Choose what to send"), onDone, Modifier.fillMaxWidth(), glow = true)
+        // Only while nobody is on it: changing the band takes the network down for a moment.
+        else if (s.fast) {
+            BandCard(tr("The other device can't find it?"), tr("Some older devices only see 2.4 GHz Wi-Fi. It's slower, but everything finds it."), tr("Switch to 2.4 GHz")) { onBand(true) }
+        } else if (s.widest) {
+            BandCard(null, tr("This Wi-Fi is on 2.4 GHz. Every device finds it, but it's slower."), tr("Switch to 5 GHz")) { onBand(false) }
+        }
 
         Text(tr("Or scan it with a camera"), color = TextDim, fontSize = 13.sp, modifier = Modifier.fillMaxWidth())
         QrCard(s.qr, size = 200.dp, description = tr("Wi-Fi code for the private link. Scan it with a camera."))
@@ -258,6 +270,15 @@ private fun Ready(s: DirectLinkState.On, nearbyNames: List<String>, onStop: () -
         }
 
         PillButton(tr("Stop direct connection"), onStop, Modifier.fillMaxWidth(), style = PillStyle.Glass)
+    }
+}
+
+@Composable
+private fun BandCard(title: String?, body: String, action: String, onClick: () -> Unit) {
+    GlassCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (title != null) Text(title, color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        Text(body, color = TextDim, fontSize = 13.sp, lineHeight = 18.sp)
+        ChipButton(action, onClick)
     }
 }
 

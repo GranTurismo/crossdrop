@@ -3,7 +3,6 @@ package com.crossdrop.share
 import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
@@ -132,26 +131,17 @@ class ShareActivity : ComponentActivity() {
         }
     }
 
-    @Suppress("DEPRECATION")
     private fun streams(intent: Intent): List<Uri> {
-        val list = when (intent.action) {
-            Intent.ACTION_SEND_MULTIPLE ->
-                if (Build.VERSION.SDK_INT >= 33) intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri::class.java)
-                else intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM)
-            Intent.ACTION_SEND -> listOfNotNull(
-                if (Build.VERSION.SDK_INT >= 33) intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java)
-                else intent.getParcelableExtra(Intent.EXTRA_STREAM)
-            )
-            else -> null
-        }.orEmpty()
-        val clip = intent.clipData
-        val fromClip = if (clip != null) (0 until clip.itemCount).mapNotNull { clip.getItemAt(it).uri } else emptyList()
+        if (intent.action != Intent.ACTION_SEND && intent.action != Intent.ACTION_SEND_MULTIPLE) return emptyList()
         // Any app can send us a share intent, and CrossDrop can read more than most apps (its own
         // files, and the whole gallery and address book once "Switch phones" was allowed). So only
-        // items the sender itself granted are taken: Android refuses to start us with a read grant
-        // the sender doesn't hold, which proves the sender could read every one of them anyway.
+        // items that came with a read grant are taken. A grant covers the ClipData, never EXTRA_STREAM: that is
+        // only a claim, and a sender could put a file there that it can't read itself. Nothing is lost by
+        // ignoring it, because Android copies EXTRA_STREAM into the ClipData (and adds the flag) when an app starts
+        // a share without a ClipData of its own. (`am start` doesn't: a share from the shell shows nothing.)
         if ((intent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION) == 0) return emptyList()
-        return (list + fromClip).distinct().filter(::isForeignContent)
+        val clip = intent.clipData ?: return emptyList()
+        return (0 until clip.itemCount).mapNotNull { clip.getItemAt(it).uri }.distinct().filter(::isForeignContent)
     }
 
     /** `content://` owned by another app — never our FileProvider, also not via `0@authority` user prefixes. */

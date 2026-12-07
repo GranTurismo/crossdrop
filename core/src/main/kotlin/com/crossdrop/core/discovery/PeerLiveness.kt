@@ -33,6 +33,9 @@ import java.net.Socket
  * and hidden after [dropAfterMisses] consecutive failures (so one lost packet doesn't make
  * a device blink). Peers that can't be probed — BLE-only sightings, builds that don't
  * advertise [Peer.probeable] — are trusted as discovery reported them.
+ *
+ * A device seen at several addresses ([Peer.alternates]) is passed on with the first of them that answers, so it moves to
+ * a direct link when one comes up and back to the router when it ends.
  */
 class PeerLiveness(
     scope: CoroutineScope,
@@ -41,15 +44,16 @@ class PeerLiveness(
     private val dropAfterMisses: Int = 2,
     private val probe: suspend (Endpoint) -> Boolean = ::tcpProbe,
 ) {
-    /** Ids whose last probes say the listener is up. */
-    private val reachable = MutableStateFlow<Set<String>>(emptySet())
+    /** Ids whose last probes say the listener is up, and the address that answered. */
+    private val reachable = MutableStateFlow<Map<String, Endpoint>>(emptyMap())
     private val misses = HashMap<String, Int>()      // touched only by the sweep loop
 
     val peers: StateFlow<Map<String, Peer>> = combine(source, reachable) { all, up ->
         buildMap {
             for ((id, p) in all) {
                 when {
-                    !p.probeable || p.endpoint == null || id in up -> put(id, p)
+                    !p.probeable || p.endpoint == null -> put(id, p)
+                    id in up -> put(id, p.at(up.getValue(id)))
                     // Unreachable over the LAN: keep it only if BLE still hears it nearby.
                     else -> p.withoutEndpoint()?.let { put(id, it) }
                 }
@@ -59,8 +63,9 @@ class PeerLiveness(
 
     init {
         scope.launch {
-            // Sweep on a timer, and immediately when a peer appears so it shows up without waiting a tick.
-            val arrivals = source.map { it.keys }.distinctUntilChanged()
+            // Sweep on a timer, and immediately when a peer appears
+            // (or is seen at another address) so it shows up without waiting a tick.
+            val arrivals = source.map { all -> all.mapValues { it.value.addresses() } }.distinctUntilChanged()
             val tick = flow { while (true) { emit(Unit); delay(intervalMs) } }
             combine(arrivals, tick) { _, _ -> }.collect { sweep(source.value) }
         }
@@ -70,22 +75,38 @@ class PeerLiveness(
         val targets = all.values.filter { it.probeable && it.endpoint != null }
         misses.keys.retainAll(targets.map { it.instanceId }.toSet())
         val results = coroutineScope {
-            targets.map { p -> async { p.instanceId to probe(p.endpoint!!) } }.awaitAll()
+            targets.map { p ->
+                async { p.instanceId to p.addresses().map { a -> a to async { probe(a) } }.map { (a, ok) -> a to ok.await() } }
+            }.awaitAll()
         }
-        val up = reachable.value.toMutableSet()
-        for ((id, ok) in results) {
-            if (ok) { misses.remove(id); up += id; continue }
-            val n = (misses[id] ?: 0) + 1
-            misses[id] = n
-            if (id !in up || n >= dropAfterMisses) up -= id
+        val up = reachable.value.toMutableMap()
+        for ((id, answers) in results) {
+            val best = answers.firstOrNull { it.second }?.first
+            val using = up[id]
+            // The address in use didn't answer this once: give it another chance before moving off it (or hiding the peer).
+            // One the peer is no longer seen at is left at once, if another answers.
+            val silent = using != null && answers.none { it.first == using && it.second }
+            if (silent && (best == null || answers.any { it.first == using })) {
+                val n = (misses[id] ?: 0) + 1
+                misses[id] = n
+                if (n < dropAfterMisses) continue
+            }
+            misses.remove(id)
+            if (best != null) up[id] = best else up -= id
         }
-        up.retainAll(targets.map { it.instanceId }.toSet())
+        up.keys.retainAll(targets.map { it.instanceId }.toSet())
         reachable.value = up
+    }
+
+    /** This peer with [address] as the one to use, if it is still one of its addresses. */
+    private fun Peer.at(address: Endpoint): Peer {
+        if (address == endpoint || address !in alternates) return this
+        return copy(endpoint = address, alternates = addresses() - address)
     }
 
     private fun Peer.withoutEndpoint(): Peer? {
         val rest = sources - DiscoverySource.NSD
-        return if (rest.isEmpty()) null else copy(endpoint = null, sources = rest, probeable = false)
+        return if (rest.isEmpty()) null else copy(endpoint = null, alternates = emptyList(), sources = rest, probeable = false)
     }
 }
 

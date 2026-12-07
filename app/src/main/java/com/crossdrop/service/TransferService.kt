@@ -34,6 +34,7 @@ import kotlinx.coroutines.launch
 class TransferService : LifecycleService() {
 
     private var observeJob: Job? = null
+    private val awake by lazy { KeepAwake(this) }
 
     companion object {
         const val CHANNEL_ID = "transfers"
@@ -68,6 +69,9 @@ class TransferService : LifecycleService() {
             ) { s, q, v, sw, live -> Snapshot(s, q, v, sw, live) }
                 .collectLatest { snap ->
                     val active = snap.sessions.filter { !it.status.isTerminal }
+                    val moving = active.isNotEmpty() || snap.switchOut?.finished == false
+                    val downloading = snap.share?.let { it.connected && !it.delivered } == true
+                    if (moving || downloading) awake.hold() else awake.release()
                     when {
                         snap.switchOut != null && !snap.switchOut.finished -> updateSwitchNotification(snap.switchOut)
                         active.isNotEmpty() -> updateNotification(active)
@@ -77,6 +81,11 @@ class TransferService : LifecycleService() {
                         // A just-accepted receive registers a moment after the service starts:
                         // wait briefly (collectLatest cancels this when anything changes).
                         else -> { kotlinx.coroutines.delay(1_500); stopSelf() }
+                    }
+                    // Every change restarts this block, so getting through the wait means nothing has moved meanwhile.
+                    if (moving || downloading) {
+                        kotlinx.coroutines.delay(if (moving) KeepAwake.QUIET_MS else KeepAwake.SHARE_QUIET_MS)
+                        awake.release()
                     }
                 }
         }
@@ -249,6 +258,11 @@ class TransferService : LifecycleService() {
         bps >= 1_000_000 -> "%.1f MB/s".format(com.crossdrop.core.i18n.I18n.locale(), bps / 1e6)
         bps >= 1_000 -> "%.0f KB/s".format(com.crossdrop.core.i18n.I18n.locale(), bps / 1e3)
         else -> "$bps B/s"
+    }
+
+    override fun onDestroy() {
+        awake.release()
+        super.onDestroy()
     }
 
     override fun onBind(intent: Intent): IBinder? {

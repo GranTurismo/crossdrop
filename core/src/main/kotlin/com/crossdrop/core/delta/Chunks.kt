@@ -1,6 +1,7 @@
 package com.crossdrop.core.delta
 
 import com.crossdrop.core.protocol.FileMeta
+import com.crossdrop.core.protocol.FrameIO
 import com.crossdrop.core.protocol.ProtocolException
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -109,23 +110,24 @@ object ChunkCodec {
 
     // ---- PUSH_CHUNK : [u32 fileIndex][32B blake3][payload] -------------------
 
-    fun encodePush(fileIndex: Int, hash: ByteArray, payload: ByteArray): ByteArray {
-        val buf = ByteBuffer.allocate(4 + 32 + payload.size)
-        buf.putInt(fileIndex); buf.put(hash); buf.put(payload)
-        return buf.array()
+    /** What goes in front of a chunk's bytes. */
+    fun encodePushHeader(fileIndex: Int, hash: ByteArray): ByteArray =
+        ByteBuffer.allocate(36).putInt(fileIndex).put(hash).array()
+
+    /** The chunk is the [size] bytes of [bytes] from [offset]: it stays in the frame it came in. */
+    class PushChunk(val fileIndex: Int, val hash: ByteArray, val bytes: ByteArray, val offset: Int) {
+        val size: Int get() = bytes.size - offset
     }
 
-    class PushChunk(val fileIndex: Int, val hash: ByteArray, val payload: ByteArray)
-
-    fun decodePush(payload: ByteArray): PushChunk {
-        if (payload.size <= 36) throw ProtocolException("short PUSH_CHUNK")
-        val buf = ByteBuffer.wrap(payload)
+    fun decodePush(frame: FrameIO.Frame): PushChunk {
+        val start = 1 + 36          // the frame's type byte, then the header
+        if (frame.body.size <= start) throw ProtocolException("short PUSH_CHUNK")
+        val buf = ByteBuffer.wrap(frame.body, 1, frame.body.size - 1)
         val fi = buf.int
         if (fi < 0) throw ProtocolException("bad PUSH_CHUNK header")
         val hash = ByteArray(32).also { buf.get(it) }
-        val data = ByteArray(buf.remaining()).also { buf.get(it) }
-        if (data.size > FastCdc.MAX) throw ProtocolException("oversized PUSH_CHUNK")
-        return PushChunk(fi, hash, data)
+        if (buf.remaining() > FastCdc.MAX) throw ProtocolException("oversized PUSH_CHUNK")
+        return PushChunk(fi, hash, frame.body, start)
     }
 
     // ---- PUSH_END : [u32 fileIndex][u32 chunkCount][32B whole-file blake3] ---

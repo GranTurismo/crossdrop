@@ -53,27 +53,27 @@
  ],
  "Add {0} to your contacts?": [
   "app/src/main/java/com/crossdrop/ui/contacts/ContactDropCard.kt:56",
-  "ios/CrossDrop/UI/Root.swift:428"
+  "ios/CrossDrop/UI/Root.swift:430"
  ],
  "Add {n} contacts?": [
-  "ios/CrossDrop/UI/Root.swift:428"
+  "ios/CrossDrop/UI/Root.swift:430"
  ],
  "Added by address · Wi-Fi": [
   "ios/CrossDrop/UI/Radar/RadarScreen.swift:253"
  ],
  "Added {0}": [
   "app/src/main/java/com/crossdrop/ui/contacts/ContactDropCard.kt:57",
-  "ios/CrossDrop/UI/Root.swift:429"
+  "ios/CrossDrop/UI/Root.swift:431"
  ],
  "Added {0} contacts": [
   "app/src/main/java/com/crossdrop/ui/contacts/ContactDropCard.kt:57"
  ],
  "Added {0} · {1} already there": [
   "app/src/main/java/com/crossdrop/ui/contacts/ContactDropCard.kt:60",
-  "ios/CrossDrop/UI/Root.swift:431"
+  "ios/CrossDrop/UI/Root.swift:433"
  ],
  "Added {n} contacts": [
-  "ios/CrossDrop/UI/Root.swift:429"
+  "ios/CrossDrop/UI/Root.swift:431"
  ],
  "Adding to your library…": [
   "app/src/main/java/com/crossdrop/ui/switchphones/SwitchScreens.kt:297",
@@ -85,16 +85,16 @@
   "ios/CrossDrop/UI/Drive/DriveHostScreen.swift:176"
  ],
  "After allowing Local Network access, or switching Wi-Fi": [
-  "ios/CrossDrop/UI/Settings/SettingsScreen.swift:49"
+  "ios/CrossDrop/UI/Settings/SettingsScreen.swift:51"
  ],
  "After switching networks or allowing CrossDrop through Windows Firewall": [
-  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:195"
+  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:197"
  ],
  "After switching networks or allowing CrossDrop through your firewall": [
-  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:196"
+  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:198"
  ],
  "After switching networks or approving CrossDrop under Local Network": [
-  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:197"
+  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:199"
  ],
  "All": [
   "app/src/main/java/com/crossdrop/ui/inbox/InboxScreen.kt:88",
@@ -102,7 +102,7 @@
   "ios/CrossDrop/UI/Inbox/InboxScreen.swift:8"
  ],
  "All files delivered": [
-  "app/src/main/java/com/crossdrop/service/TransferService.kt:199"
+  "app/src/main/java/com/crossdrop/service/TransferService.kt:208"
  ],
  "All moved to {0}": [
   "app/src/main/java/com/crossdrop/ui/switchphones/SwitchScreens.kt:227",
@@ -115,8 +115,8 @@
  ],
  "Allow": [
   "app/src/main/java/com/crossdrop/ui/contacts/ContactDropCard.kt:88",
-  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:315",
-  "app/src/main/java/com/crossdrop/ui/connect/JoinWifiScreen.kt:157"
+  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:336",
+  "app/src/main/java/com/crossdrop/ui/connect/JoinWifiScreen.kt:160"
  ],
  "Allow CrossDrop to find nearby devices, then scan again.": [
   "app/src/main/java/com/crossdrop/ui/connect/ScanCodeScreen.kt:193"
@@ -144,7 +144,7 @@
  ],
  "Already in your contacts": [
   "app/src/main/java/com/crossdrop/ui/contacts/ContactDropCard.kt:59",
-  "ios/CrossDrop/UI/Root.swift:430"
+  "ios/CrossDrop/UI/Root.swift:432"
  ],
  "Already local": [
   "app/src/main/java/com/crossdrop/ui/transfer/TransferScreen.kt:175",
@@ -159,7 +159,7 @@
   "app/src/main/java/com/crossdrop/ui/connect/ConnectHelp.kt:196"
  ],
  "Android asks before an app can create a Wi-Fi link. Tap Allow. If nothing appears, open the app settings and allow Nearby devices.": [
-  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:281"
+  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:302"
  ],
  "Android asks once. Switch on “Allow from this source”, then come back.": [
   "app/src/main/java/com/crossdrop/ui/apps/AppScreens.kt:193"
@@ -177,19 +177,19 @@
   "app/src/main/java/com/crossdrop/ui/apps/AppScreens.kt:249"
  ],
  "Android files creating a Wi-Fi link under “Location”. CrossDrop doesn't read or store where you are. Tap Allow. If nothing appears, open the app settings and allow Location.": [
-  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:284"
+  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:305"
  ],
  "Android needs Location for this": [
-  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:283"
+  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:304"
  ],
  "Android needs your permission": [
   "app/src/main/java/com/crossdrop/ui/connect/ScanCodeScreen.kt:192"
  ],
  "Android only lets apps create a Wi-Fi link while Location is on. CrossDrop doesn't use your position.": [
-  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:287"
+  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:308"
  ],
  "Android will ask to find nearby devices and to show notifications. Anything else, like camera or contacts, is asked only when you use it.": [
-  "app/src/main/java/com/crossdrop/ui/Root.kt:400"
+  "app/src/main/java/com/crossdrop/ui/Root.kt:411"
  ],
  "Another phone makes it: Connect directly, then Make a CrossDrop Wi-Fi.": [
   "ios/CrossDrop/UI/Connect/ConnectHelp.swift:195"
@@ -260,21 +260,21 @@
   "app/src/main/java/com/crossdrop/ui/backup/BackupScreen.kt:251"
  ],
  "Back up to a computer": [
-  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:378",
+  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:381",
   "app/src/main/java/com/crossdrop/ui/backup/BackupScreen.kt:102"
  ],
  "Backing up {0} of {1}": [
-  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:383",
+  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:386",
   "app/src/main/java/com/crossdrop/ui/backup/BackupScreen.kt:231"
  ],
  "Backs up to this computer": [
-  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:212"
+  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:218"
  ],
  "Backup": [
   "app/src/main/java/com/crossdrop/backup/BackupManager.kt:204"
  ],
  "Backups go to": [
-  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:426"
+  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:432"
  ],
  "Backups stop. The copies already on {0} stay there.": [
   "app/src/main/java/com/crossdrop/ui/backup/BackupScreen.kt:292"
@@ -361,7 +361,7 @@
   "app/src/main/java/com/crossdrop/ui/transfers/TransfersScreen.kt:299"
  ],
  "Change": [
-  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:432"
+  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:438"
  ],
  "Change language": [
   "app/src/main/java/com/crossdrop/ui/language/LanguageUi.kt:62",
@@ -406,19 +406,19 @@
   "desktop/src/main/kotlin/com/crossdrop/ui/Root.kt:182"
  ],
  "Choose what to send": [
-  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:242"
+  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:248"
  ],
  "Choose what to send to {0} when it's back": [
   "desktop/src/main/kotlin/com/crossdrop/ui/Root.kt:114"
  ],
  "Choose where backups go": [
-  "desktop/src/main/kotlin/com/crossdrop/ui/Root.kt:251"
+  "desktop/src/main/kotlin/com/crossdrop/ui/Root.kt:253"
  ],
  "Choose where received files go": [
-  "desktop/src/main/kotlin/com/crossdrop/ui/Root.kt:256"
+  "desktop/src/main/kotlin/com/crossdrop/ui/Root.kt:258"
  ],
  "Clear": [
-  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:320",
+  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:323",
   "app/src/main/java/com/crossdrop/ui/pairing/MyDevices.kt:121",
   "app/src/main/java/com/crossdrop/ui/contacts/ContactPickerScreen.kt:192"
  ],
@@ -429,14 +429,14 @@
   "ios/CrossDrop/UI/Transfers/TransfersScreen.swift:37"
  ],
  "Clear transfer history": [
-  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:257",
-  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:253",
-  "ios/CrossDrop/UI/Settings/SettingsScreen.swift:73"
+  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:260",
+  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:259",
+  "ios/CrossDrop/UI/Settings/SettingsScreen.swift:80"
  ],
  "Clear transfer history?": [
-  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:318",
+  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:321",
   "app/src/main/java/com/crossdrop/ui/transfers/TransfersScreen.kt:148",
-  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:305"
+  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:311"
  ],
  "Clipboard sent to {0}": [
   "app/src/main/java/com/crossdrop/clipboard/PhoneClipboard.kt:85",
@@ -476,7 +476,7 @@
  ],
  "Complete": [
   "app/src/main/java/com/crossdrop/ui/transfer/TransferScreen.kt:226",
-  "app/src/main/java/com/crossdrop/service/TransferService.kt:161",
+  "app/src/main/java/com/crossdrop/service/TransferService.kt:170",
   "desktop/src/main/kotlin/com/crossdrop/ui/transfer/TransferScreen.kt:213"
  ],
  "Completed": [
@@ -484,9 +484,9 @@
   "ios/CrossDrop/UI/Transfers/TransfersScreen.swift:143"
  ],
  "Connect directly": [
+  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:215",
   "app/src/main/java/com/crossdrop/ui/connect/ConnectHelp.kt:81",
-  "app/src/main/java/com/crossdrop/ui/connect/ConnectHelp.kt:151",
-  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:118"
+  "app/src/main/java/com/crossdrop/ui/connect/ConnectHelp.kt:151"
  ],
  "Connect from another device": [
   "app/src/main/java/com/crossdrop/ui/drive/DriveHostScreen.kt:301",
@@ -522,7 +522,7 @@
  "Connecting…": [
   "app/src/main/java/com/crossdrop/ui/pairing/MyDevices.kt:235",
   "app/src/main/java/com/crossdrop/ui/transfer/GroupTransferScreen.kt:226",
-  "app/src/main/java/com/crossdrop/service/TransferService.kt:165"
+  "app/src/main/java/com/crossdrop/service/TransferService.kt:174"
  ],
  "Connection lost ({0}). Start again on the other phone — it picks up where it stopped.": [
   "app/src/main/java/com/crossdrop/switchphones/SwitchImporter.kt:172"
@@ -582,25 +582,25 @@
  ],
  "Couldn't add the contact": [
   "app/src/main/java/com/crossdrop/ui/contacts/ContactDropCard.kt:61",
-  "ios/CrossDrop/UI/Root.swift:432"
+  "ios/CrossDrop/UI/Root.swift:434"
  ],
  "Couldn't announce this device on the network (error {0}).": [
   "ios/CrossDrop/Services/BonjourDiscovery.swift:123"
  ],
  "Couldn't create the link": [
-  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:297"
+  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:318"
  ],
  "Couldn't find a CrossDrop Wi-Fi": [
   "app/src/main/java/com/crossdrop/ui/connect/JoinWifiScreen.kt:148",
-  "desktop/src/main/kotlin/com/crossdrop/ui/connect/DirectWifiRow.kt:96",
-  "ios/CrossDrop/UI/Connect/ScanCodeScreen.swift:280"
+  "desktop/src/main/kotlin/com/crossdrop/ui/connect/DirectWifiRow.kt:99",
+  "ios/CrossDrop/UI/Connect/ScanCodeScreen.swift:284"
  ],
  "Couldn't find {0}. Open CrossDrop there, on the same Wi-Fi.": [
   "app/src/main/java/com/crossdrop/clipboard/PhoneClipboard.kt:92",
   "ios/CrossDrop/Services/MyDevicesServices.swift:158"
  ],
  "Couldn't join it from here": [
-  "desktop/src/main/kotlin/com/crossdrop/ui/connect/DirectWifiRow.kt:100"
+  "desktop/src/main/kotlin/com/crossdrop/ui/connect/DirectWifiRow.kt:103"
  ],
  "Couldn't join {0}": [
   "app/src/main/java/com/crossdrop/ui/connect/ScanCodeScreen.kt:188",
@@ -616,10 +616,10 @@
  ],
  "Couldn't read that contact card": [
   "app/src/main/java/com/crossdrop/ui/contacts/ContactDropCard.kt:55",
-  "ios/CrossDrop/UI/Root.swift:427"
+  "ios/CrossDrop/UI/Root.swift:429"
  ],
  "Couldn't read the dropped files.": [
-  "ios/CrossDrop/UI/Root.swift:291"
+  "ios/CrossDrop/UI/Root.swift:293"
  ],
  "Couldn't read the file": [
   "core/src/main/kotlin/com/crossdrop/core/transfer/FailureAdvice.kt:97",
@@ -661,8 +661,8 @@
   "app/src/main/java/com/crossdrop/ui/switchphones/SwitchScreens.kt:164"
  ],
  "CrossDrop can't save files in that folder. Pick another one.": [
-  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:141",
-  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:131"
+  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:142",
+  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:133"
  ],
  "CrossDrop for Mac, Windows and Linux: github.com/GranTurismo/crossdrop/releases": [
   "app/src/main/java/com/crossdrop/ui/backup/BackupScreen.kt:156"
@@ -682,14 +682,14 @@
   "app/src/main/java/com/crossdrop/ui/contacts/ContactPickerScreen.kt:123"
  ],
  "CrossDrop needs your permission": [
-  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:280"
+  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:301"
  ],
  "CrossDrop sends straight between devices on the same network, without the internet. Pick what fits:": [
   "app/src/main/java/com/crossdrop/ui/connect/ConnectHelp.kt:137",
   "ios/CrossDrop/UI/Connect/ConnectHelp.swift:133"
  ],
  "CrossDrop transfer": [
-  "app/src/main/java/com/crossdrop/service/TransferService.kt:107"
+  "app/src/main/java/com/crossdrop/service/TransferService.kt:116"
  ],
  "CrossDrop uses the camera to scan another phone's code, and to send the photos and videos you take to the devices you pick.": [
   "tools/l10n/source/extra.json"
@@ -751,9 +751,9 @@
   "ios/CrossDrop/UI/Radar/RadarScreen.swift:374"
  ],
  "Discovery": [
-  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:199",
-  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:186",
-  "ios/CrossDrop/UI/Settings/SettingsScreen.swift:36"
+  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:200",
+  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:188",
+  "ios/CrossDrop/UI/Settings/SettingsScreen.swift:38"
  ],
  "Discovery off": [
   "desktop/src/main/kotlin/com/crossdrop/ui/radar/RadarScreen.kt:171"
@@ -804,15 +804,15 @@
   "app/src/main/java/com/crossdrop/ui/radar/RadarCanvas.kt:242"
  ],
  "Drive is on": [
-  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:436",
+  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:439",
   "app/src/main/java/com/crossdrop/ui/drive/DriveHostScreen.kt:230",
-  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:407"
+  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:413"
  ],
  "Drive · PIN": [
   "app/src/main/java/com/crossdrop/ui/radar/RadarCanvas.kt:242"
  ],
  "Drop to send": [
-  "ios/CrossDrop/UI/Root.swift:302"
+  "ios/CrossDrop/UI/Root.swift:304"
  ],
  "Each device gets its own encrypted connection. Compare the code on a device to be sure it's the one you meant.": [
   "app/src/main/java/com/crossdrop/ui/transfer/GroupTransferScreen.kt:130",
@@ -850,7 +850,7 @@
   "ios/CrossDrop/UI/Vault/VaultExplorerScreen.swift:50"
  ],
  "Encryption: X25519, HKDF-SHA256, ChaCha20-Poly1305": [
-  "ios/CrossDrop/UI/Settings/SettingsScreen.swift:178"
+  "ios/CrossDrop/UI/Settings/SettingsScreen.swift:185"
  ],
  "Enter the 4-digit passcode. Browse, stream or download — works on iPhone and iPad too.": [
   "app/src/main/java/com/crossdrop/ui/drive/DriveGuideScreen.kt:148",
@@ -866,15 +866,15 @@
   "ios/CrossDrop/UI/IncomingOfferSheet.swift:75"
  ],
  "Every received file is overwritten with zeros and deleted. This can't be undone.": [
-  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:310",
-  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:286",
-  "ios/CrossDrop/UI/Settings/SettingsScreen.swift:94"
+  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:313",
+  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:292",
+  "ios/CrossDrop/UI/Settings/SettingsScreen.swift:101"
  ],
  "Everything is backed up.": [
   "app/src/main/java/com/crossdrop/ui/backup/BackupScreen.kt:271"
  ],
  "Everything is on {0}": [
-  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:384"
+  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:387"
  ],
  "Everything stays on this Wi-Fi — nothing touches the internet.": [
   "app/src/main/java/com/crossdrop/ui/drive/DriveHostScreen.kt:185",
@@ -898,7 +898,12 @@
   "app/src/main/java/com/crossdrop/ui/transfers/TransfersScreen.kt:297"
  ],
  "Failed: {0}": [
-  "app/src/main/java/com/crossdrop/service/TransferService.kt:162"
+  "app/src/main/java/com/crossdrop/service/TransferService.kt:171"
+ ],
+ "Faster for big files: no router in between": [
+  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:215",
+  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:205",
+  "ios/CrossDrop/UI/Settings/SettingsScreen.swift:59"
  ],
  "File Explorer": [
   "desktop/src/main/kotlin/com/crossdrop/platform/Platform.kt:28"
@@ -925,9 +930,9 @@
   "ios/CrossDrop/UI/Inbox/InboxScreen.swift:202"
  ],
  "Find devices on this network": [
-  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:202",
-  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:189",
-  "ios/CrossDrop/UI/Settings/SettingsScreen.swift:38"
+  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:203",
+  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:191",
+  "ios/CrossDrop/UI/Settings/SettingsScreen.swift:40"
  ],
  "Five wrong passcodes lock a device out for 60 seconds.": [
   "app/src/main/java/com/crossdrop/ui/drive/DriveHostScreen.kt:319",
@@ -965,7 +970,7 @@
  ],
  "From {0}": [
   "app/src/main/java/com/crossdrop/ui/contacts/ContactDropCard.kt:66",
-  "ios/CrossDrop/UI/Root.swift:436"
+  "ios/CrossDrop/UI/Root.swift:438"
  ],
  "From {0} to {1}": [
   "ios/CrossDrop/UI/Transfer/TransferScreen.swift:77",
@@ -973,11 +978,11 @@
  ],
  "From {0} · CrossDrop needs contacts access. Until then it's in your Inbox.": [
   "app/src/main/java/com/crossdrop/ui/contacts/ContactDropCard.kt:65",
-  "ios/CrossDrop/UI/Root.swift:435"
+  "ios/CrossDrop/UI/Root.swift:437"
  ],
  "From {0} · saved to your Inbox": [
   "app/src/main/java/com/crossdrop/ui/contacts/ContactDropCard.kt:64",
-  "ios/CrossDrop/UI/Root.swift:434"
+  "ios/CrossDrop/UI/Root.swift:436"
  ],
  "Gallery, albums, Google Photos": [
   "app/src/main/java/com/crossdrop/ui/radar/RadarScreen.kt:777"
@@ -1031,6 +1036,11 @@
  "If it shows the same code, click Pair there. Only pair with your own computer.": [
   "app/src/main/java/com/crossdrop/ui/backup/BackupScreen.kt:179"
  ],
+ "If it's on and still isn't found, tap Switch to 2.4 GHz on that phone.": [
+  "app/src/main/java/com/crossdrop/ui/connect/JoinWifiScreen.kt:157",
+  "desktop/src/main/kotlin/com/crossdrop/ui/connect/DirectWifiRow.kt:84",
+  "ios/CrossDrop/UI/Connect/ScanCodeScreen.swift:271"
+ ],
  "In Finder, press {0}": [
   "app/src/main/java/com/crossdrop/ui/drive/DriveGuideScreen.kt:124",
   "desktop/src/main/kotlin/com/crossdrop/ui/drive/DriveGuideScreen.kt:126",
@@ -1038,12 +1048,12 @@
  ],
  "Inbox": [
   "app/src/main/java/com/crossdrop/ui/Root.kt:87",
-  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:230",
+  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:233",
   "app/src/main/java/com/crossdrop/ui/inbox/InboxScreen.kt:133"
  ],
  "Inbox folder": [
-  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:239",
-  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:235"
+  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:242",
+  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:241"
  ],
  "Incoming app": [
   "app/src/main/java/com/crossdrop/ui/IncomingOfferSheet.kt:153"
@@ -1100,7 +1110,7 @@
   "ios/CrossDrop/UI/Connect/ScanCodeScreen.swift:200"
  ],
  "It didn't answer. Try again, or use the hotspot steps.": [
-  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:291"
+  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:312"
  ],
  "It may have been moved or deleted. Pick it again and retry.": [
   "core/src/main/kotlin/com/crossdrop/core/transfer/FailureAdvice.kt:98",
@@ -1113,7 +1123,7 @@
  ],
  "Join a CrossDrop Wi-Fi": [
   "app/src/main/java/com/crossdrop/ui/connect/ConnectHelp.kt:199",
-  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:152",
+  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:155",
   "app/src/main/java/com/crossdrop/ui/connect/JoinWifiScreen.kt:89"
  ],
  "Join a phone's CrossDrop Wi-Fi": [
@@ -1131,10 +1141,10 @@
  "Join it in your phone's Wi-Fi settings instead.": [
   "app/src/main/java/com/crossdrop/ui/connect/ScanCodeScreen.kt:195",
   "ios/CrossDrop/UI/Connect/ScanCodeScreen.swift:204",
-  "ios/CrossDrop/UI/Connect/ScanCodeScreen.swift:285"
+  "ios/CrossDrop/UI/Connect/ScanCodeScreen.swift:289"
  ],
  "Join the other phone's Wi-Fi instead": [
-  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:329"
+  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:350"
  ],
  "Join the same Wi-Fi, or turn on a hotspot on one device.": [
   "app/src/main/java/com/crossdrop/ui/connect/ConnectHelp.kt:92",
@@ -1144,14 +1154,14 @@
   "app/src/main/java/com/crossdrop/ui/radar/RadarScreen.kt:545"
  ],
  "Join {0} from the Wi-Fi menu instead. The password is {1}.": [
-  "desktop/src/main/kotlin/com/crossdrop/ui/connect/DirectWifiRow.kt:101"
+  "desktop/src/main/kotlin/com/crossdrop/ui/connect/DirectWifiRow.kt:104"
  ],
  "Joining the Wi-Fi the other phone made": [
   "app/src/main/java/com/crossdrop/ui/connect/JoinWifiScreen.kt:91"
  ],
  "Joining {0}…": [
   "app/src/main/java/com/crossdrop/ui/connect/ScanCodeScreen.kt:128",
-  "desktop/src/main/kotlin/com/crossdrop/ui/connect/DirectWifiRow.kt:90",
+  "desktop/src/main/kotlin/com/crossdrop/ui/connect/DirectWifiRow.kt:93",
   "ios/CrossDrop/UI/Connect/ScanCodeScreen.swift:146"
  ],
  "Keep CrossDrop open while others connect — iOS pauses the drive when you switch apps. The screen stays awake.": [
@@ -1185,14 +1195,14 @@
   "app/src/main/java/com/crossdrop/ui/backup/BackupScreen.kt:245"
  ],
  "Last backup {0}": [
-  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:212"
+  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:218"
  ],
  "Last backup: {0}": [
   "app/src/main/java/com/crossdrop/ui/backup/BackupScreen.kt:247"
  ],
  "Later": [
   "app/src/main/java/com/crossdrop/ui/contacts/ContactDropCard.kt:87",
-  "ios/CrossDrop/UI/Root.swift:450"
+  "ios/CrossDrop/UI/Root.swift:452"
  ],
  "Leave": [
   "app/src/main/java/com/crossdrop/ui/radar/RadarScreen.kt:570",
@@ -1222,7 +1232,7 @@
  ],
  "Linked with {0}": [
   "app/src/main/java/com/crossdrop/ui/radar/RadarScreen.kt:565",
-  "desktop/src/main/kotlin/com/crossdrop/ui/connect/DirectWifiRow.kt:93",
+  "desktop/src/main/kotlin/com/crossdrop/ui/connect/DirectWifiRow.kt:96",
   "ios/CrossDrop/UI/Connect/ScanCodeScreen.swift:230"
  ],
  "Live": [
@@ -1234,7 +1244,7 @@
   "ios/CrossDrop/UI/IncomingOfferSheet.swift:24"
  ],
  "Live camera from {0}": [
-  "app/src/main/java/com/crossdrop/service/TransferService.kt:188"
+  "app/src/main/java/com/crossdrop/service/TransferService.kt:197"
  ],
  "Live to them": [
   "app/src/main/java/com/crossdrop/ui/radar/RadarScreen.kt:455",
@@ -1284,7 +1294,7 @@
   "ios/CrossDrop/UI/Drive/DriveHostScreen.swift:77"
  ],
  "Make a CrossDrop Wi-Fi": [
-  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:147"
+  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:150"
  ],
  "Make a Wi-Fi": [
   "app/src/main/java/com/crossdrop/ui/radar/RadarScreen.kt:544"
@@ -1322,7 +1332,7 @@
  ],
  "Moving to {0}": [
   "app/src/main/java/com/crossdrop/ui/switchphones/SwitchScreens.kt:226",
-  "app/src/main/java/com/crossdrop/service/TransferService.kt:175",
+  "app/src/main/java/com/crossdrop/service/TransferService.kt:184",
   "ios/CrossDrop/UI/SwitchPhones/SwitchScreens.swift:92"
  ],
  "My devices": [
@@ -1331,8 +1341,8 @@
  ],
  "Name others see": [
   "app/src/main/java/com/crossdrop/ui/DeviceNameDialog.kt:46",
-  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:175",
-  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:162"
+  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:176",
+  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:164"
  ],
  "Nearby device": [
   "core/src/main/kotlin/com/crossdrop/core/Peer.kt:12",
@@ -1358,11 +1368,11 @@
  ],
  "Network": [
   "app/src/main/java/com/crossdrop/ui/connect/ConnectHelp.kt:205",
-  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:218",
+  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:224",
   "ios/CrossDrop/UI/Connect/ConnectHelp.swift:201"
  ],
  "New files will be saved in {0}. Your {n} received files move there too.": [
-  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:296"
+  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:302"
  ],
  "Next": [
   "app/src/main/java/com/crossdrop/ui/welcome/WelcomeScreen.kt:178",
@@ -1404,16 +1414,16 @@
   "ios/CrossDrop/UI/Connect/ScanCodeScreen.swift:173"
  ],
  "No cloud. No accounts. No tracking.": [
-  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:274",
-  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:270",
-  "ios/CrossDrop/UI/Settings/SettingsScreen.swift:179"
+  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:277",
+  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:276",
+  "ios/CrossDrop/UI/Settings/SettingsScreen.swift:186"
  ],
  "No devices found. Open CrossDrop on the other device, on this Wi-Fi.": [
   "app/src/main/java/com/crossdrop/ui/pairing/MyDevices.kt:218",
   "ios/CrossDrop/UI/Pairing/MyDevicesUI.swift:106"
  ],
  "No free Wi-Fi channel right now": [
-  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:293"
+  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:314"
  ],
  "No one connected": [
   "app/src/main/java/com/crossdrop/ui/drive/DriveHostScreen.kt:233",
@@ -1424,7 +1434,7 @@
   "app/src/main/java/com/crossdrop/ui/contacts/ContactPickerScreen.kt:150"
  ],
  "No router or internet needed. It ends when you stop it.": [
-  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:143"
+  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:146"
  ],
  "No tracking": [
   "app/src/main/java/com/crossdrop/ui/welcome/WelcomeScreen.kt:437",
@@ -1464,7 +1474,7 @@
   "ios/CrossDrop/UI/Radar/RadarScreen.swift:605"
  ],
  "Nothing goes over the internet. The device that joins leaves its usual Wi-Fi while you're linked.": [
-  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:158"
+  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:161"
  ],
  "Nothing here in {0}.": [
   "app/src/main/java/com/crossdrop/ui/inbox/InboxScreen.kt:163",
@@ -1528,10 +1538,10 @@
   "app/src/main/java/com/crossdrop/ui/backup/BackupScreen.kt:288"
  ],
  "On the other device, join this network and type the password, or scan the code.": [
-  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:209"
+  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:215"
  ],
  "On the other phone, tap Connect directly, then Make a CrossDrop Wi-Fi. If asked, tap Join.": [
-  "ios/CrossDrop/UI/Connect/ScanCodeScreen.swift:281"
+  "ios/CrossDrop/UI/Connect/ScanCodeScreen.swift:285"
  ],
  "On the other phone, tap Connect directly, then Make a CrossDrop Wi-Fi. If its screen shows a different network name, scan its code instead.": [
   "app/src/main/java/com/crossdrop/ui/connect/JoinWifiScreen.kt:149"
@@ -1541,25 +1551,25 @@
   "ios/CrossDrop/UI/Connect/ScanCodeScreen.swift:177"
  ],
  "On the phone, tap Connect directly, then Make a CrossDrop Wi-Fi. Keep it close to this {0}.": [
-  "desktop/src/main/kotlin/com/crossdrop/ui/connect/DirectWifiRow.kt:97"
+  "desktop/src/main/kotlin/com/crossdrop/ui/connect/DirectWifiRow.kt:100"
  ],
  "On this Wi-Fi": [
   "app/src/main/java/com/crossdrop/ui/backup/BackupScreen.kt:220"
  ],
  "On {0}": [
   "app/src/main/java/com/crossdrop/ui/radar/RadarScreen.kt:565",
-  "desktop/src/main/kotlin/com/crossdrop/ui/connect/DirectWifiRow.kt:91",
-  "desktop/src/main/kotlin/com/crossdrop/ui/connect/DirectWifiRow.kt:93"
+  "desktop/src/main/kotlin/com/crossdrop/ui/connect/DirectWifiRow.kt:94",
+  "desktop/src/main/kotlin/com/crossdrop/ui/connect/DirectWifiRow.kt:96"
  ],
  "Once they're connected, go back and tap Send to anyone. They scan a second code and download the files in their browser.": [
-  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:255"
+  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:267"
  ],
  "Once you're on the same network, tap Send to anyone on the radar. They scan the code and download the files in their browser. Nothing to install.": [
   "app/src/main/java/com/crossdrop/ui/connect/ConnectHelp.kt:170",
   "ios/CrossDrop/UI/Connect/ConnectHelp.swift:150"
  ],
  "One device makes the Wi-Fi, the other joins it": [
-  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:139"
+  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:142"
  ],
  "One phone makes a CrossDrop Wi-Fi. The other device joins it in one tap with CrossDrop, or a laptop types a short password. No router or internet needed.": [
   "app/src/main/java/com/crossdrop/ui/connect/ConnectHelp.kt:148"
@@ -1613,18 +1623,18 @@
  ],
  "Open CrossDrop to add it": [
   "app/src/main/java/com/crossdrop/service/OfferNotifier.kt:41",
-  "ios/CrossDrop/Services/AppContainer.swift:634"
+  "ios/CrossDrop/Services/AppContainer.swift:638"
  ],
  "Open CrossDrop to start": [
   "app/src/main/java/com/crossdrop/service/OfferNotifier.kt:44",
-  "ios/CrossDrop/Services/AppContainer.swift:640"
+  "ios/CrossDrop/Services/AppContainer.swift:644"
  ],
  "Open CrossDrop to watch their photos arrive live": [
   "app/src/main/java/com/crossdrop/service/OfferNotifier.kt:43",
-  "ios/CrossDrop/Services/AppContainer.swift:637"
+  "ios/CrossDrop/Services/AppContainer.swift:641"
  ],
  "Open Location settings": [
-  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:308"
+  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:329"
  ],
  "Open Settings": [
   "ios/CrossDrop/UI/Camera/CameraScreen.swift:191",
@@ -1636,8 +1646,8 @@
   "ios/CrossDrop/UI/Drive/DriveGuideScreen.swift:70"
  ],
  "Open app settings": [
-  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:320",
-  "app/src/main/java/com/crossdrop/ui/connect/JoinWifiScreen.kt:159"
+  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:341",
+  "app/src/main/java/com/crossdrop/ui/connect/JoinWifiScreen.kt:162"
  ],
  "Open drive": [
   "app/src/main/java/com/crossdrop/ui/radar/RadarScreen.kt:632",
@@ -1669,13 +1679,13 @@
   "app/src/main/java/com/crossdrop/ui/apps/AppScreens.kt:196"
  ],
  "Open this phone from Finder, Windows or any browser": [
-  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:412"
+  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:415"
  ],
  "Open this {0} from Finder, Windows or any browser": [
-  "ios/CrossDrop/UI/Settings/SettingsScreen.swift:270"
+  "ios/CrossDrop/UI/Settings/SettingsScreen.swift:277"
  ],
  "Open this {0} from other computers, phones or any browser": [
-  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:383"
+  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:389"
  ],
  "Open transfer": [
   "app/src/main/java/com/crossdrop/ui/transfers/TransfersScreen.kt:167"
@@ -1684,11 +1694,11 @@
   "ios/CrossDrop/UI/Inbox/InboxScreen.swift:175"
  ],
  "Opens the drive": [
-  "ios/CrossDrop/UI/Settings/SettingsScreen.swift:245",
+  "ios/CrossDrop/UI/Settings/SettingsScreen.swift:252",
   "ios/CrossDrop/UI/Radar/RadarScreen.swift:473"
  ],
  "Opens the drive setup": [
-  "ios/CrossDrop/UI/Settings/SettingsScreen.swift:265"
+  "ios/CrossDrop/UI/Settings/SettingsScreen.swift:272"
  ],
  "Opens the file": [
   "ios/CrossDrop/UI/Inbox/InboxScreen.swift:174"
@@ -1700,7 +1710,7 @@
   "ios/CrossDrop/UI/Transfers/TransfersScreen.swift:70"
  ],
  "Or scan it with a camera": [
-  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:244"
+  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:256"
  ],
  "Or use a hotspot": [
   "app/src/main/java/com/crossdrop/ui/connect/ConnectHelp.kt:158",
@@ -1740,7 +1750,7 @@
   "ios/CrossDrop/UI/Pairing/MyDevicesUI.swift:188"
  ],
  "Paired with {0}": [
-  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:385",
+  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:388",
   "app/src/main/java/com/crossdrop/ui/pairing/MyDevices.kt:205",
   "ios/CrossDrop/UI/Pairing/MyDevicesUI.swift:153"
  ],
@@ -1758,7 +1768,7 @@
  ],
  "Password": [
   "app/src/main/java/com/crossdrop/ui/connect/ConnectHelp.kt:207",
-  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:222",
+  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:228",
   "ios/CrossDrop/UI/Connect/ConnectHelp.swift:203"
  ],
  "Paste the address and press Connect": [
@@ -1804,7 +1814,7 @@
   "app/src/main/java/com/crossdrop/ui/switchphones/SwitchScreens.kt:342"
  ],
  "Photos and videos to your own computer. No cloud.": [
-  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:382"
+  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:385"
  ],
  "Photos, movies, work files — any folder you choose": [
   "app/src/main/java/com/crossdrop/ui/drive/DriveHostScreen.kt:171",
@@ -1867,7 +1877,7 @@
  ],
  "Private link · no internet": [
   "app/src/main/java/com/crossdrop/ui/radar/RadarScreen.kt:568",
-  "desktop/src/main/kotlin/com/crossdrop/ui/connect/DirectWifiRow.kt:94",
+  "desktop/src/main/kotlin/com/crossdrop/ui/connect/DirectWifiRow.kt:97",
   "ios/CrossDrop/UI/Connect/ScanCodeScreen.swift:232"
  ],
  "Progress": [
@@ -1900,7 +1910,7 @@
   "ios/CrossDrop/UI/Connect/ScanCodeScreen.swift:148"
  ],
  "Reaching the phone…": [
-  "desktop/src/main/kotlin/com/crossdrop/ui/connect/DirectWifiRow.kt:91"
+  "desktop/src/main/kotlin/com/crossdrop/ui/connect/DirectWifiRow.kt:94"
  ],
  "Reaching {0}…": [
   "app/src/main/java/com/crossdrop/ui/backup/BackupScreen.kt:170"
@@ -1928,7 +1938,7 @@
  ],
  "Receiver connected": [
   "app/src/main/java/com/crossdrop/ui/qrshare/QrShareScreen.kt:154",
-  "app/src/main/java/com/crossdrop/service/TransferService.kt:203",
+  "app/src/main/java/com/crossdrop/service/TransferService.kt:212",
   "desktop/src/main/kotlin/com/crossdrop/ui/qrshare/QrShareScreen.kt:147"
  ],
  "Receiving": [
@@ -1938,7 +1948,7 @@
  ],
  "Receiving from {0}": [
   "app/src/main/java/com/crossdrop/ui/transfers/TransfersScreen.kt:175",
-  "app/src/main/java/com/crossdrop/service/TransferService.kt:147",
+  "app/src/main/java/com/crossdrop/service/TransferService.kt:156",
   "ios/CrossDrop/UI/Transfers/TransfersScreen.swift:74"
  ],
  "Recommended on shared Wi-Fi": [
@@ -1971,19 +1981,19 @@
   "app/src/main/java/com/crossdrop/ui/radar/RadarCanvas.kt:201"
  ],
  "Rename this device": [
-  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:178",
-  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:165",
-  "ios/CrossDrop/UI/Settings/SettingsScreen.swift:132"
+  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:179",
+  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:167",
+  "ios/CrossDrop/UI/Settings/SettingsScreen.swift:139"
  ],
  "Rescan Network": [
   "ios/CrossDrop/CrossDropApp.swift:36"
  ],
  "Rescan network": [
-  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:193",
-  "ios/CrossDrop/UI/Settings/SettingsScreen.swift:48"
+  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:195",
+  "ios/CrossDrop/UI/Settings/SettingsScreen.swift:50"
  ],
  "Rescanning…": [
-  "ios/CrossDrop/UI/Settings/SettingsScreen.swift:48"
+  "ios/CrossDrop/UI/Settings/SettingsScreen.swift:50"
  ],
  "Resume": [
   "app/src/main/java/com/crossdrop/ui/switchphones/SwitchScreens.kt:253",
@@ -2039,8 +2049,8 @@
   "ios/CrossDrop/UI/Connect/ScanCodeScreen.swift:104"
  ],
  "Scan a code instead": [
-  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:156",
-  "app/src/main/java/com/crossdrop/ui/connect/JoinWifiScreen.kt:163",
+  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:159",
+  "app/src/main/java/com/crossdrop/ui/connect/JoinWifiScreen.kt:166",
   "ios/CrossDrop/UI/Connect/ConnectHelp.swift:204"
  ],
  "Scan again": [
@@ -2160,7 +2170,7 @@
  ],
  "Sending to {0}": [
   "app/src/main/java/com/crossdrop/ui/transfers/TransfersScreen.kt:174",
-  "app/src/main/java/com/crossdrop/service/TransferService.kt:147",
+  "app/src/main/java/com/crossdrop/service/TransferService.kt:156",
   "ios/CrossDrop/UI/Transfers/TransfersScreen.swift:74"
  ],
  "Sending to {0} devices": [
@@ -2169,7 +2179,7 @@
   "ios/CrossDrop/UI/Transfer/GroupTransferScreen.swift:24"
  ],
  "Sending to {n} devices": [
-  "app/src/main/java/com/crossdrop/service/TransferService.kt:134"
+  "app/src/main/java/com/crossdrop/service/TransferService.kt:143"
  ],
  "Sending…": [
   "app/src/main/java/com/crossdrop/ui/pairing/MyDevices.kt:111",
@@ -2189,11 +2199,11 @@
   "app/src/main/java/com/crossdrop/service/OutboxNotifier.kt:30"
  ],
  "Setting up a private link…": [
-  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:188"
+  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:191"
  ],
  "Settings": [
   "app/src/main/java/com/crossdrop/ui/Root.kt:88",
-  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:160",
+  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:161",
   "desktop/src/main/kotlin/com/crossdrop/ui/Root.kt:79"
  ],
  "Settings → Hotspot (Personal Hotspot on iPhone).": [
@@ -2206,13 +2216,13 @@
   "app/src/main/java/com/crossdrop/ui/radar/ShakeHint.kt:62"
  ],
  "Shake to connect": [
-  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:210",
+  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:211",
   "app/src/main/java/com/crossdrop/ui/radar/ShakeHint.kt:52",
   "app/src/main/java/com/crossdrop/ui/radar/ShakeHint.kt:61"
  ],
  "Shake two phones at the same time to find each other": [
-  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:210",
-  "ios/CrossDrop/UI/Settings/SettingsScreen.swift:43"
+  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:211",
+  "ios/CrossDrop/UI/Settings/SettingsScreen.swift:45"
  ],
  "Share a card": [
   "app/src/main/java/com/crossdrop/ui/radar/RadarScreen.kt:463",
@@ -2251,7 +2261,7 @@
   "ios/CrossDrop/Services/QrShareManager.swift:126"
  ],
  "Sharing via browser link": [
-  "app/src/main/java/com/crossdrop/service/TransferService.kt:208"
+  "app/src/main/java/com/crossdrop/service/TransferService.kt:217"
  ],
  "Sharing your clipboard…": [
   "app/src/main/java/com/crossdrop/clipboard/PhoneClipboard.kt:76",
@@ -2279,15 +2289,15 @@
   "app/src/main/java/com/crossdrop/ui/radar/RadarScreen.kt:580"
  ],
  "Show the welcome tour": [
-  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:275",
-  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:271",
-  "ios/CrossDrop/UI/Settings/SettingsScreen.swift:180"
+  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:278",
+  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:277",
+  "ios/CrossDrop/UI/Settings/SettingsScreen.swift:187"
  ],
  "Show {0} in {1}": [
   "desktop/src/main/kotlin/com/crossdrop/ui/inbox/InboxScreen.kt:274"
  ],
  "Shows how close each device is": [
-  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:206"
+  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:207"
  ],
  "Skip": [
   "app/src/main/java/com/crossdrop/ui/welcome/WelcomeScreen.kt:154",
@@ -2296,6 +2306,9 @@
  "Skip the introduction": [
   "app/src/main/java/com/crossdrop/ui/welcome/WelcomeScreen.kt:154",
   "ios/CrossDrop/UI/Welcome/WelcomeScreen.swift:52"
+ ],
+ "Some older devices only see 2.4 GHz Wi-Fi. It's slower, but everything finds it.": [
+  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:251"
  ],
  "Someone said no there, or nobody answered in time. Only computers keep backups.": [
   "app/src/main/java/com/crossdrop/ui/backup/BackupScreen.kt:189"
@@ -2314,7 +2327,7 @@
   "ios/CrossDrop/UI/IncomingOfferSheet.swift:126"
  ],
  "Starting…": [
-  "app/src/main/java/com/crossdrop/service/TransferService.kt:108"
+  "app/src/main/java/com/crossdrop/service/TransferService.kt:117"
  ],
  "Step {0}": [
   "ios/CrossDrop/UI/Components.swift:473"
@@ -2332,7 +2345,7 @@
   "app/src/main/java/com/crossdrop/ui/live/LiveViewerScreen.kt:119"
  ],
  "Stop direct connection": [
-  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:260"
+  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:272"
  ],
  "Stop recording": [
   "app/src/main/java/com/crossdrop/ui/camera/CameraScreen.kt:323",
@@ -2359,9 +2372,9 @@
   "ios/CrossDrop/UI/SwitchPhones/SwitchScreens.swift:96"
  ],
  "Storage": [
-  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:227",
-  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:224",
-  "ios/CrossDrop/UI/Settings/SettingsScreen.swift:60"
+  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:230",
+  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:230",
+  "ios/CrossDrop/UI/Settings/SettingsScreen.swift:67"
  ],
  "Stored on this device only. Keeps your last {0} sessions.": [
   "app/src/main/java/com/crossdrop/ui/transfers/TransfersScreen.kt:138",
@@ -2393,6 +2406,12 @@
   "app/src/main/java/com/crossdrop/ui/IncomingOfferSheet.kt:155",
   "app/src/main/java/com/crossdrop/ui/transfers/TransfersScreen.kt:230",
   "app/src/main/java/com/crossdrop/ui/switchphones/SwitchScreens.kt:131"
+ ],
+ "Switch to 2.4 GHz": [
+  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:251"
+ ],
+ "Switch to 5 GHz": [
+  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:253"
  ],
  "Take a photo — it lands on the other screen instantly": [
   "app/src/main/java/com/crossdrop/ui/camera/CameraScreen.kt:363",
@@ -2448,8 +2467,8 @@
   "ios/CrossDrop/Services/MyDevicesServices.swift:152"
  ],
  "The CrossDrop Wi-Fi ended": [
-  "desktop/src/main/kotlin/com/crossdrop/ui/connect/DirectWifiRow.kt:102",
-  "ios/CrossDrop/UI/Connect/ScanCodeScreen.swift:283"
+  "desktop/src/main/kotlin/com/crossdrop/ui/connect/DirectWifiRow.kt:105",
+  "ios/CrossDrop/UI/Connect/ScanCodeScreen.swift:287"
  ],
  "The computer refused the backup. Pair again.": [
   "app/src/main/java/com/crossdrop/net/BackupRunner.kt:117"
@@ -2476,19 +2495,22 @@
   "app/src/main/java/com/crossdrop/ui/connect/ScanCodeScreen.kt:190",
   "ios/CrossDrop/UI/Connect/ScanCodeScreen.swift:202"
  ],
+ "The other device can't find it?": [
+  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:251"
+ ],
  "The other device may have gone to sleep, left Wi-Fi or closed CrossDrop. Keep CrossDrop open on both, then try again: what already arrived is kept.": [
   "core/src/main/kotlin/com/crossdrop/core/transfer/FailureAdvice.kt:86",
   "ios/CrossDrop/Services/FailureAdvice.swift:18"
  ],
  "The other device may say “no internet”. That's normal: this network only links your devices.": [
-  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:248"
+  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:260"
  ],
  "The other person has no app?": [
   "app/src/main/java/com/crossdrop/ui/connect/ConnectHelp.kt:167",
   "ios/CrossDrop/UI/Connect/ConnectHelp.swift:148"
  ],
  "The other phone already made one. Join it in one tap, no code needed.": [
-  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:153"
+  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:156"
  ],
  "The other phone gets a fresh copy: data, accounts and purchases stay on this phone. Some paid apps and games also need Google Play there.": [
   "app/src/main/java/com/crossdrop/ui/apps/AppScreens.kt:119"
@@ -2505,8 +2527,8 @@
   "ios/CrossDrop/Services/SwitchPhones.swift:549"
  ],
  "The phone stopped it, or it's out of range.": [
-  "desktop/src/main/kotlin/com/crossdrop/ui/connect/DirectWifiRow.kt:103",
-  "ios/CrossDrop/UI/Connect/ScanCodeScreen.swift:283"
+  "desktop/src/main/kotlin/com/crossdrop/ui/connect/DirectWifiRow.kt:106",
+  "ios/CrossDrop/UI/Connect/ScanCodeScreen.swift:287"
  ],
  "The phone stopped the move.": [
   "desktop/src/main/kotlin/com/crossdrop/switchphones/DesktopSwitchReceiver.kt:155"
@@ -2530,7 +2552,7 @@
   "ios/CrossDrop/UI/Radar/RadarScreen.swift:728"
  ],
  "They don't have CrossDrop?": [
-  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:253"
+  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:265"
  ],
  "They find each other in a few seconds. Transfers don't use mobile data.": [
   "app/src/main/java/com/crossdrop/ui/connect/ConnectHelp.kt:164",
@@ -2557,8 +2579,11 @@
  "They tap Connect directly, then Make a CrossDrop Wi-Fi": [
   "app/src/main/java/com/crossdrop/ui/radar/RadarScreen.kt:545"
  ],
+ "This Wi-Fi is on 2.4 GHz. Every device finds it, but it's slower.": [
+  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:253"
+ ],
  "This can take a few seconds.": [
-  "desktop/src/main/kotlin/com/crossdrop/ui/connect/DirectWifiRow.kt:90"
+  "desktop/src/main/kotlin/com/crossdrop/ui/connect/DirectWifiRow.kt:93"
  ],
  "This device": [
   "app/src/main/java/com/crossdrop/ui/transfer/TransferScreen.kt:106",
@@ -2576,33 +2601,33 @@
   "ios/CrossDrop/UI/Vault/VaultExplorerScreen.swift:136"
  ],
  "This forgets the log of past transfers. Received files stay in your inbox.": [
-  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:319",
+  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:322",
   "app/src/main/java/com/crossdrop/ui/transfers/TransfersScreen.kt:149",
-  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:306"
+  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:312"
  ],
  "This isn't your paired device": [
-  "core/src/main/kotlin/com/crossdrop/core/transfer/TransferEngine.kt:207",
+  "core/src/main/kotlin/com/crossdrop/core/transfer/TransferEngine.kt:213",
   "ios/CrossDrop/Services/FailureAdvice.swift:30"
  ],
  "This network can't be joined from an app": [
   "app/src/main/java/com/crossdrop/ui/connect/ScanCodeScreen.kt:194",
   "ios/CrossDrop/UI/Connect/ScanCodeScreen.swift:204",
-  "ios/CrossDrop/UI/Connect/ScanCodeScreen.swift:285"
+  "ios/CrossDrop/UI/Connect/ScanCodeScreen.swift:289"
  ],
  "This phone didn't let us. The hotspot steps still work.": [
-  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:297"
+  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:318"
  ],
  "This phone doesn't allow it": [
-  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:295"
+  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:316"
  ],
  "This phone is taking too long": [
-  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:291"
+  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:312"
  ],
  "This phone makes the network. The other device joins it in one tap, or a laptop types a short password.": [
-  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:148"
+  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:151"
  ],
  "This phone shares a copy when you open CrossDrop or tap Share clipboard in Quick Settings.": [
-  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:223"
+  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:226"
  ],
  "This {0} shares a copy when you tap Paste on the radar, and gets copies while CrossDrop is open.": [
   "ios/CrossDrop/UI/Pairing/MyDevicesUI.swift:75"
@@ -2638,43 +2663,43 @@
  ],
  "Try again": [
   "app/src/main/java/com/crossdrop/ui/pairing/MyDevices.kt:258",
-  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:315",
-  "app/src/main/java/com/crossdrop/ui/connect/JoinWifiScreen.kt:161"
+  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:336",
+  "app/src/main/java/com/crossdrop/ui/connect/JoinWifiScreen.kt:164"
  ],
  "Try again in a moment, or move away from other Wi-Fi equipment.": [
-  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:293"
+  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:314"
  ],
  "Turn Wi-Fi off and on, on both devices.": [
   "app/src/main/java/com/crossdrop/ui/connect/ConnectHelp.kt:177",
   "ios/CrossDrop/UI/Connect/ConnectHelp.swift:156"
  ],
  "Turn into drive": [
-  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:410",
-  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:381",
-  "ios/CrossDrop/UI/Settings/SettingsScreen.swift:269"
+  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:413",
+  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:387",
+  "ios/CrossDrop/UI/Settings/SettingsScreen.swift:276"
  ],
  "Turn off any VPN on both devices.": [
   "app/src/main/java/com/crossdrop/ui/connect/ConnectHelp.kt:179",
   "ios/CrossDrop/UI/Connect/ConnectHelp.swift:158"
  ],
  "Turn off the hotspot or Wi-Fi sharing in Settings, then try again.": [
-  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:289"
+  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:310"
  ],
  "Turn on Location": [
-  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:287"
+  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:308"
  ],
  "Turn on Share clipboard for one of your devices in Settings → My devices": [
   "app/src/main/java/com/crossdrop/clipboard/PhoneClipboard.kt:73",
   "ios/CrossDrop/Services/MyDevicesServices.swift:143"
  ],
  "Turn on Wi-Fi on this phone and start again, so others can join in one tap.": [
-  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:226"
+  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:232"
  ],
  "Turn on Wi-Fi, then join the other device's network or an Android phone's CrossDrop Wi-Fi.": [
   "desktop/src/main/kotlin/com/crossdrop/ui/radar/RadarScreen.kt:227"
  ],
  "Turn on Wi-Fi, then try again.": [
-  "desktop/src/main/kotlin/com/crossdrop/ui/connect/DirectWifiRow.kt:99"
+  "desktop/src/main/kotlin/com/crossdrop/ui/connect/DirectWifiRow.kt:102"
  ],
  "Turn on a hotspot on one phone": [
   "app/src/main/java/com/crossdrop/ui/connect/ConnectHelp.kt:160",
@@ -2743,17 +2768,17 @@
   "ios/CrossDrop/UI/Vault/VaultExplorerScreen.swift:366"
  ],
  "Use a hotspot instead": [
-  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:330"
+  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:351"
  ],
  "Use the default folder": [
-  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:245",
-  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:241"
+  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:248",
+  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:247"
  ],
  "Use this folder": [
-  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:297"
+  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:303"
  ],
  "Use this folder?": [
-  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:295"
+  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:301"
  ],
  "Vault": [
   "app/src/main/java/com/crossdrop/discovery/VaultDiscovery.kt:133",
@@ -2761,7 +2786,7 @@
   "ios/CrossDrop/Services/VaultDiscovery.swift:58"
  ],
  "Vault live — {0}": [
-  "app/src/main/java/com/crossdrop/service/TransferService.kt:222"
+  "app/src/main/java/com/crossdrop/service/TransferService.kt:231"
  ],
  "Verification code": [
   "app/src/main/java/com/crossdrop/ui/transfer/TransferScreen.kt:379",
@@ -2784,10 +2809,10 @@
  ],
  "View": [
   "app/src/main/java/com/crossdrop/ui/contacts/ContactDropCard.kt:92",
-  "ios/CrossDrop/UI/Root.swift:454"
+  "ios/CrossDrop/UI/Root.swift:456"
  ],
  "Wait for the transfer in progress to finish, then try again.": [
-  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:132"
+  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:134"
  ],
  "Waiting for a scan": [
   "app/src/main/java/com/crossdrop/ui/qrshare/QrShareScreen.kt:153",
@@ -2798,14 +2823,14 @@
   "desktop/src/main/kotlin/com/crossdrop/ui/radar/RadarScreen.kt:460"
  ],
  "Waiting for the first shot": [
-  "app/src/main/java/com/crossdrop/service/TransferService.kt:189"
+  "app/src/main/java/com/crossdrop/service/TransferService.kt:198"
  ],
  "Waiting for the first shot…": [
   "app/src/main/java/com/crossdrop/ui/live/LiveViewerScreen.kt:113",
   "ios/CrossDrop/UI/Live/LiveViewerScreen.swift:29"
  ],
  "Waiting for the other device…": [
-  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:239"
+  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:245"
  ],
  "Waiting for the other phone to show up on the radar…": [
   "app/src/main/java/com/crossdrop/ui/connect/JoinWifiScreen.kt:112"
@@ -2852,14 +2877,14 @@
   "app/src/main/java/com/crossdrop/ui/backup/BackupScreen.kt:284"
  ],
  "Wi-Fi code for the private link. Scan it with a camera.": [
-  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:245"
+  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:257"
  ],
  "Wi-Fi discovery off": [
   "app/src/main/java/com/crossdrop/ui/radar/RadarScreen.kt:297",
   "ios/CrossDrop/UI/Radar/RadarScreen.swift:335"
  ],
  "Wi-Fi is off on this {0}": [
-  "desktop/src/main/kotlin/com/crossdrop/ui/connect/DirectWifiRow.kt:98"
+  "desktop/src/main/kotlin/com/crossdrop/ui/connect/DirectWifiRow.kt:101"
  ],
  "Wi-Fi · local only": [
   "app/src/main/java/com/crossdrop/ui/radar/RadarScreen.kt:296",
@@ -2874,14 +2899,14 @@
   "desktop/src/main/kotlin/com/crossdrop/ui/inbox/InboxScreen.kt:129"
  ],
  "Wipe inbox": [
-  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:255",
-  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:311",
-  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:251"
+  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:258",
+  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:314",
+  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:257"
  ],
  "Wipe the inbox?": [
-  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:309",
+  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:312",
   "app/src/main/java/com/crossdrop/ui/inbox/InboxScreen.kt:193",
-  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:285"
+  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:291"
  ],
  "Wireless Drive": [
   "app/src/main/java/com/crossdrop/ui/drive/DriveHostScreen.kt:113",
@@ -2894,7 +2919,7 @@
   "ios/CrossDrop/UI/Radar/RadarScreen.swift:752"
  ],
  "With CrossDrop on the other device: Connect directly, then Join a CrossDrop Wi-Fi. Without it: join this network and type the password.": [
-  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:208"
+  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:214"
  ],
  "With everything in it": [
   "app/src/main/java/com/crossdrop/ui/radar/RadarScreen.kt:471"
@@ -2929,7 +2954,7 @@
  ],
  "Your CrossDrop Wi-Fi is on": [
   "app/src/main/java/com/crossdrop/ui/radar/RadarScreen.kt:586",
-  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:203"
+  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:209"
  ],
  "Your computer has to be on the same Wi-Fi, with CrossDrop open, to check the files first.": [
   "app/src/main/java/com/crossdrop/backup/BackupManager.kt:244"
@@ -2953,17 +2978,17 @@
   "ios/CrossDrop/UI/Pairing/MyDevicesUI.swift:42"
  ],
  "Your phone's hotspot is busy": [
-  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:289"
+  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:310"
  ],
  "Your phone's maker or your organisation blocks this. The hotspot steps still work.": [
-  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:295"
+  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:316"
  ],
  "Your photos, on your own computer": [
   "app/src/main/java/com/crossdrop/ui/backup/BackupScreen.kt:117"
  ],
  "Your private Wi-Fi is on": [
   "app/src/main/java/com/crossdrop/ui/radar/RadarScreen.kt:586",
-  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:203"
+  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:209"
  ],
  "Your {0} asks you to confirm. Tap Join.": [
   "ios/CrossDrop/UI/Connect/ScanCodeScreen.swift:146",
@@ -3001,7 +3026,7 @@
   "ios/CrossDrop/Services/SwitchPhones.swift:392"
  ],
  "devices nearby": [
-  "desktop/src/main/kotlin/com/crossdrop/ui/Root.kt:389"
+  "desktop/src/main/kotlin/com/crossdrop/ui/Root.kt:391"
  ],
  "direct · encrypted": [
   "app/src/main/java/com/crossdrop/ui/welcome/WelcomeScreen.kt:329",
@@ -3026,12 +3051,12 @@
   "ios/CrossDrop/UI/Drive/DriveGuideScreen.swift:31"
  ],
  "integrity check failed": [
-  "core/src/main/kotlin/com/crossdrop/core/transfer/TransferEngine.kt:273",
-  "core/src/main/kotlin/com/crossdrop/core/transfer/TransferEngine.kt:421",
-  "core/src/main/kotlin/com/crossdrop/core/transfer/TransferEngine.kt:622"
+  "core/src/main/kotlin/com/crossdrop/core/transfer/TransferEngine.kt:279",
+  "core/src/main/kotlin/com/crossdrop/core/transfer/TransferEngine.kt:425",
+  "core/src/main/kotlin/com/crossdrop/core/transfer/TransferEngine.kt:626"
  ],
  "just now": [
-  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:360"
+  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:366"
  ],
  "lost connection": [
   "app/src/main/java/com/crossdrop/net/VaultExplorerManager.kt:224",
@@ -3056,14 +3081,14 @@
   "ios/CrossDrop/UI/Drive/DriveGuideScreen.swift:124"
  ],
  "new every launch": [
-  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:187",
-  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:174",
-  "ios/CrossDrop/UI/Settings/SettingsScreen.swift:152"
+  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:188",
+  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:176",
+  "ios/CrossDrop/UI/Settings/SettingsScreen.swift:159"
  ],
  "no one connected": [
-  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:440",
-  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:411",
-  "ios/CrossDrop/UI/Settings/SettingsScreen.swift:254"
+  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:443",
+  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:417",
+  "ios/CrossDrop/UI/Settings/SettingsScreen.swift:261"
  ],
  "nothing readable selected": [
   "app/src/main/java/com/crossdrop/net/TransferHub.kt:477",
@@ -3080,16 +3105,16 @@
   "ios/CrossDrop/UI/Drive/DriveGuideScreen.swift:125"
  ],
  "port :{0} · new every launch": [
-  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:174"
+  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:176"
  ],
  "read-only": [
-  "app/src/main/java/com/crossdrop/service/TransferService.kt:225"
+  "app/src/main/java/com/crossdrop/service/TransferService.kt:234"
  ],
  "read-write": [
-  "app/src/main/java/com/crossdrop/service/TransferService.kt:225"
+  "app/src/main/java/com/crossdrop/service/TransferService.kt:234"
  ],
  "receive failed": [
-  "core/src/main/kotlin/com/crossdrop/core/transfer/TransferEngine.kt:569"
+  "core/src/main/kotlin/com/crossdrop/core/transfer/TransferEngine.kt:573"
  ],
  "seen over Bluetooth only, not reachable yet": [
   "app/src/main/java/com/crossdrop/ui/radar/RadarCanvas.kt:256"
@@ -3098,8 +3123,8 @@
   "app/src/main/java/com/crossdrop/ui/radar/RadarCanvas.kt:258"
  ],
  "source truncated mid-transfer": [
-  "core/src/main/kotlin/com/crossdrop/core/transfer/TransferEngine.kt:434",
-  "core/src/main/kotlin/com/crossdrop/core/transfer/TransferEngine.kt:443"
+  "core/src/main/kotlin/com/crossdrop/core/transfer/TransferEngine.kt:438",
+  "core/src/main/kotlin/com/crossdrop/core/transfer/TransferEngine.kt:447"
  ],
  "system tray": [
   "desktop/src/main/kotlin/com/crossdrop/platform/Platform.kt:36"
@@ -3116,11 +3141,11 @@
  ],
  "transfer failed": [
   "core/src/main/kotlin/com/crossdrop/core/transfer/FailureAdvice.kt:104",
-  "core/src/main/kotlin/com/crossdrop/core/transfer/TransferEngine.kt:221",
+  "core/src/main/kotlin/com/crossdrop/core/transfer/TransferEngine.kt:227",
   "ios/CrossDrop/Services/FailureAdvice.swift:31"
  ],
  "unknown": [
-  "app/src/main/java/com/crossdrop/service/TransferService.kt:162"
+  "app/src/main/java/com/crossdrop/service/TransferService.kt:171"
  ],
  "unreachable: {0}": [
   "app/src/main/java/com/crossdrop/net/VaultExplorerManager.kt:113",
@@ -3170,13 +3195,13 @@
   "core/src/main/kotlin/com/crossdrop/core/contacts/ContactShare.kt:63"
  ],
  "{0} changed mid-transfer": [
-  "core/src/main/kotlin/com/crossdrop/core/transfer/TransferEngine.kt:340",
-  "core/src/main/kotlin/com/crossdrop/core/transfer/TransferEngine.kt:400"
+  "core/src/main/kotlin/com/crossdrop/core/transfer/TransferEngine.kt:343",
+  "core/src/main/kotlin/com/crossdrop/core/transfer/TransferEngine.kt:401"
  ],
  "{0} connected": [
-  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:440",
+  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:443",
   "app/src/main/java/com/crossdrop/ui/drive/DriveHostScreen.kt:233",
-  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:411"
+  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:417"
  ],
  "{0} couldn't confirm any of these files, so nothing will be deleted.": [
   "app/src/main/java/com/crossdrop/backup/BackupManager.kt:267"
@@ -3192,7 +3217,7 @@
   "ios/CrossDrop/UI/Pairing/MyDevicesUI.swift:154"
  ],
  "{0} failed integrity check": [
-  "core/src/main/kotlin/com/crossdrop/core/transfer/TransferEngine.kt:864"
+  "core/src/main/kotlin/com/crossdrop/core/transfer/TransferEngine.kt:918"
  ],
  "{0} h": [
   "core/src/main/kotlin/com/crossdrop/core/transfer/SpeedMeter.kt:52",
@@ -3208,7 +3233,7 @@
  ],
  "{0} is already in your contacts": [
   "app/src/main/java/com/crossdrop/ui/contacts/ContactDropCard.kt:59",
-  "ios/CrossDrop/UI/Root.swift:430"
+  "ios/CrossDrop/UI/Root.swift:432"
  ],
  "{0} is an iPhone or iPad: it only receives while CrossDrop is open and the screen is on.": [
   "core/src/main/kotlin/com/crossdrop/core/transfer/FailureAdvice.kt:110",
@@ -3221,7 +3246,7 @@
   "app/src/main/java/com/crossdrop/ui/backup/BackupScreen.kt:340"
  ],
  "{0} is connected": [
-  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:236"
+  "app/src/main/java/com/crossdrop/ui/connect/ConnectDirectScreen.kt:242"
  ],
  "{0} is sharing its clipboard. Turn this on to get it.": [
   "app/src/main/java/com/crossdrop/ui/pairing/MyDevices.kt:128",
@@ -3262,7 +3287,7 @@
   "ios/CrossDrop/UI/SwitchPhones/SwitchScreens.swift:105"
  ],
  "{0} of {1} items · {2}%": [
-  "app/src/main/java/com/crossdrop/service/TransferService.kt:176"
+  "app/src/main/java/com/crossdrop/service/TransferService.kt:185"
  ],
  "{0} of {1} photos and videos are on {2}": [
   "app/src/main/java/com/crossdrop/ui/backup/BackupScreen.kt:267"
@@ -3308,10 +3333,10 @@
  ],
  "{0} wants to move to this {1}": [
   "ios/CrossDrop/UI/IncomingOfferSheet.swift:32",
-  "ios/CrossDrop/Services/AppContainer.swift:639"
+  "ios/CrossDrop/Services/AppContainer.swift:643"
  ],
  "{0} wants to send you files": [
-  "ios/CrossDrop/Services/AppContainer.swift:642"
+  "ios/CrossDrop/Services/AppContainer.swift:646"
  ],
  "{0} wants to send you the folder {1}": [
   "app/src/main/java/com/crossdrop/ui/IncomingOfferSheet.kt:180"
@@ -3358,9 +3383,9 @@
   "ios/CrossDrop/UI/Camera/CameraScreen.swift:282"
  ],
  "{0}, transfer in progress": [
-  "app/src/main/java/com/crossdrop/ui/Root.kt:748",
-  "desktop/src/main/kotlin/com/crossdrop/ui/Root.kt:463",
-  "ios/CrossDrop/UI/Root.swift:346"
+  "app/src/main/java/com/crossdrop/ui/Root.kt:761",
+  "desktop/src/main/kotlin/com/crossdrop/ui/Root.kt:465",
+  "ios/CrossDrop/UI/Root.swift:348"
  ],
  "{0}, {1}": [
   "app/src/main/java/com/crossdrop/ui/radar/ShakeHint.kt:52",
@@ -3368,9 +3393,9 @@
   "app/src/main/java/com/crossdrop/ui/radar/RadarCanvas.kt:262"
  ],
  "{0}, {n} files": [
-  "app/src/main/java/com/crossdrop/ui/Root.kt:747",
-  "desktop/src/main/kotlin/com/crossdrop/ui/Root.kt:462",
-  "ios/CrossDrop/UI/Root.swift:345"
+  "app/src/main/java/com/crossdrop/ui/Root.kt:760",
+  "desktop/src/main/kotlin/com/crossdrop/ui/Root.kt:464",
+  "ios/CrossDrop/UI/Root.swift:347"
  ],
  "{0}. {1}": [
   "ios/CrossDrop/UI/Radar/RadarScreen.swift:553",
@@ -3381,7 +3406,7 @@
   "ios/CrossDrop/UI/Transfer/GroupTransferScreen.swift:34"
  ],
  "{0}/{n} downloads · {1}": [
-  "app/src/main/java/com/crossdrop/service/TransferService.kt:201"
+  "app/src/main/java/com/crossdrop/service/TransferService.kt:210"
  ],
  "{0}: not sent": [
   "app/src/main/java/com/crossdrop/ui/camera/CameraScreen.kt:375",
@@ -3391,14 +3416,14 @@
   "ios/CrossDrop/UI/Components.swift:284"
  ],
  "{n} clients": [
-  "app/src/main/java/com/crossdrop/service/TransferService.kt:226"
+  "app/src/main/java/com/crossdrop/service/TransferService.kt:235"
  ],
  "{n} days ago": [
-  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:363"
+  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:369"
  ],
  "{n} devices": [
-  "app/src/main/java/com/crossdrop/ui/Root.kt:516",
-  "app/src/main/java/com/crossdrop/ui/Root.kt:534",
+  "app/src/main/java/com/crossdrop/ui/Root.kt:529",
+  "app/src/main/java/com/crossdrop/ui/Root.kt:547",
   "app/src/main/java/com/crossdrop/ui/radar/RadarScreen.kt:490"
  ],
  "{n} devices nearby": [
@@ -3407,7 +3432,7 @@
   "ios/CrossDrop/UI/Radar/RadarScreen.swift:327"
  ],
  "{n} files": [
-  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:233",
+  "app/src/main/java/com/crossdrop/ui/settings/SettingsScreen.kt:236",
   "app/src/main/java/com/crossdrop/ui/inbox/InboxScreen.kt:236",
   "app/src/main/java/com/crossdrop/ui/transfers/TransfersScreen.kt:212"
  ],
@@ -3415,7 +3440,7 @@
   "ios/CrossDrop/UI/Radar/RadarScreen.swift:366"
  ],
  "{n} files · waiting for a scan": [
-  "app/src/main/java/com/crossdrop/service/TransferService.kt:204"
+  "app/src/main/java/com/crossdrop/service/TransferService.kt:213"
  ],
  "{n} files · {0}": [
   "app/src/main/java/com/crossdrop/ui/qrshare/QrShareScreen.kt:207"
@@ -3425,7 +3450,7 @@
   "desktop/src/main/kotlin/com/crossdrop/Main.kt:171"
  ],
  "{n} hours ago": [
-  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:362"
+  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:368"
  ],
  "{n} items": [
   "app/src/main/java/com/crossdrop/service/OutboxNotifier.kt:40",
@@ -3436,7 +3461,7 @@
   "app/src/main/java/com/crossdrop/ui/pairing/MyDevices.kt:299"
  ],
  "{n} min ago": [
-  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:361"
+  "desktop/src/main/kotlin/com/crossdrop/ui/settings/SettingsScreen.kt:367"
  ],
  "{n} new items ({0}) to back up": [
   "app/src/main/java/com/crossdrop/ui/backup/BackupScreen.kt:272"
@@ -3449,10 +3474,10 @@
   "ios/CrossDrop/UI/Live/LiveViewerScreen.swift:29"
  ],
  "{n} shots received": [
-  "app/src/main/java/com/crossdrop/service/TransferService.kt:189"
+  "app/src/main/java/com/crossdrop/service/TransferService.kt:198"
  ],
  "{n} transfers": [
-  "app/src/main/java/com/crossdrop/service/TransferService.kt:135"
+  "app/src/main/java/com/crossdrop/service/TransferService.kt:144"
  ],
  "↑ Uploaded by guests": [
   "app/src/main/java/com/crossdrop/ui/drive/DriveHostScreen.kt:250",

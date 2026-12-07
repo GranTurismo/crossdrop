@@ -88,6 +88,8 @@ fun SettingsScreen(
     onRename: (String) -> Unit,
     onSetNsd: (Boolean) -> Unit,
     onRescan: () -> Unit,
+    /** Join a phone's CrossDrop Wi-Fi; null where this computer can't from inside the app. */
+    onJoinWifi: (() -> Unit)? = null,
     inboxStats: () -> Pair<Int, Long>,
     onWipeInbox: () -> Unit,
     onClearHistory: () -> Unit,
@@ -198,6 +200,10 @@ fun SettingsScreen(
                         },
                         onRescan,
                     )
+                    if (onJoinWifi != null) {
+                        RowSeparator()
+                        NavRow(CdIcons.Wifi, tr("Join a CrossDrop Wi-Fi"), tr("Faster for big files: no router in between"), onJoinWifi)
+                    }
                 }
 
                 // ------------------------------------------- wireless drive --

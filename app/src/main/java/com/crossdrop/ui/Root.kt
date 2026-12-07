@@ -192,6 +192,16 @@ fun Root(container: AppContainer) {
     val receiving = allSessions.any { it.direction == com.crossdrop.net.Direction.RECEIVING && !it.status.isTerminal }
     LaunchedEffect(receiving) { if (receiving) TransferService.start(container.contextForService()) }
 
+    // Watching a transfer: the screen doesn't switch itself off, because that is what sends the phone's Wi-Fi to power saving.
+    // The window's own flag, not `view.keepScreenOn`: the share and drive screens below set that one and would clear ours.
+    val watching = !transferHidden && focused?.sessions?.any { it.status == com.crossdrop.net.SessionStatus.TRANSFERRING } == true
+    androidx.compose.runtime.DisposableEffect(watching) {
+        val window = generateSequence(context) { (it as? android.content.ContextWrapper)?.baseContext }
+            .filterIsInstance<android.app.Activity>().firstOrNull()?.window
+        if (watching) window?.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        onDispose { if (watching) window?.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) }
+    }
+
     // Files may land while we're anywhere in the app — keep badges fresh.
     val inboxVersion by container.inbox.version.collectAsState()
     // Listing the inbox can mean MediaStore and folder queries, and a received folder bumps the version once per file:
@@ -332,6 +342,7 @@ fun Root(container: AppContainer) {
                     bleEnabled = bleEnabled,
                     shakeEnabled = shakeEnabled,
                     onSetShake = container::setShakeEnabled,
+                    onConnectDirectly = { connectShowNow = false; connectOpen = true },
                     onRename = container::setDeviceName,
                     onSetNsd = container::setNsdEnabled,
                     onSetBle = container::setBleEnabled,
@@ -415,6 +426,8 @@ fun Root(container: AppContainer) {
                 com.crossdrop.ui.connect.ConnectDirectScreen(
                     link = container.directLink,
                     nearbyNames = peers.values.filter { it.vault == null }.map { it.name },
+                    linkedNames = peers.values
+                        .filter { it.vault == null && com.crossdrop.core.connect.DirectWifi.isLinkAddress(it.endpoint?.host) }.map { it.name },
                     onClose = { connectOpen = false },
                     onGuide = { connectOpen = false; guideOpen = true },
                     onScan = { connectOpen = false; scanOpen = true },

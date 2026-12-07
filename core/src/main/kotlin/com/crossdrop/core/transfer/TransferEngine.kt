@@ -13,7 +13,13 @@ import java.io.EOFException
 import java.io.File
 import com.crossdrop.core.protocol.*
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.channels.ReceiveChannel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOn
@@ -295,15 +301,12 @@ class TransferEngine(
             //    bytes it needs instead of re-chunking the whole file.
             val chunks = ArrayList<ChunkEntry>()
             val offs = ArrayList<Long>()
-            val fileHasher = Blake3()
-            file.open().use { input ->
-                FastCdc.chunks(input).forEach { (bytes, off) ->
-                    chunks += ChunkEntry(bytes.size, Blake3.hash(bytes))
-                    offs += off
-                    fileHasher.update(bytes)
+            coroutineScope {
+                for (cut in cutAhead(listOf(file))) when (cut) {
+                    is Cut.Piece -> { chunks += ChunkEntry(cut.bytes.size, cut.hash.await()); offs += cut.offset }
+                    is Cut.End -> roots += cut.root.await().toHex()
                 }
             }
-            roots += fileHasher.hexDigest()
 
             // -- manifest, in parts bounded by frame size
             val parts = maxOf(1, (chunks.size + ChunkCodec.ENTRIES_PER_PART - 1) / ChunkCodec.ENTRIES_PER_PART)
@@ -376,31 +379,32 @@ class TransferEngine(
         var windowStart = System.nanoTime()
         var windowBytes = 0L
 
-        for ((index, file) in files.withIndex()) {
-            val fileHasher = Blake3()
-            var count = 0
-            var fileBytes = 0L
-            file.open().use { input ->
-                for ((bytes, _) in FastCdc.chunks(input)) {
-                    val hash = Blake3.hash(bytes)
-                    fileHasher.update(bytes)
-                    io.write(FrameType.PUSH_CHUNK, ChunkCodec.encodePush(index, hash, bytes))
-                    count++; fileBytes += bytes.size
-                    sent += bytes.size; windowBytes += bytes.size
-                    val now = System.currentTimeMillis()
-                    val windowNs = System.nanoTime() - windowStart
-                    if (now - lastEmit >= 100) {
-                        val bps = if (windowNs > 0) (windowBytes * 1_000_000_000L / windowNs) else 0
-                        emit(TransferEvent.Progress(sent, total, bps, file.meta))
-                        lastEmit = now; windowStart = System.nanoTime(); windowBytes = 0
+        // Reading, cutting and hashing run ahead on other cores (ChunkPipeline); this loop only encrypts and sends.
+        coroutineScope {
+            for (cut in cutAhead(files)) {
+                ensureActive()      // a cancel counts from the next chunk, not from the next progress report
+                val meta = files[cut.file].meta
+                when (cut) {
+                    is Cut.Piece -> {
+                        io.write(FrameType.PUSH_CHUNK, ChunkCodec.encodePushHeader(cut.file, cut.hash.await()), cut.bytes)
+                        sent += cut.bytes.size; windowBytes += cut.bytes.size
+                        val now = System.currentTimeMillis()
+                        val windowNs = System.nanoTime() - windowStart
+                        if (now - lastEmit >= 100) {
+                            val bps = if (windowNs > 0) (windowBytes * 1_000_000_000L / windowNs) else 0
+                            emit(TransferEvent.Progress(sent, total, bps, meta))
+                            lastEmit = now; windowStart = System.nanoTime(); windowBytes = 0
+                        }
+                    }
+                    is Cut.End -> {
+                        if (cut.size != meta.size)
+                            throw com.crossdrop.core.protocol.SourceChangedException(tr("{0} changed mid-transfer", meta.name))
+                        val root = cut.root.await()
+                        io.write(FrameType.PUSH_END, ChunkCodec.encodePushEnd(cut.file, cut.count, root))
+                        roots += root.toHex()
                     }
                 }
             }
-            if (fileBytes != file.meta.size)
-                throw com.crossdrop.core.protocol.SourceChangedException(tr("{0} changed mid-transfer", file.meta.name))
-            val root = fileHasher.digest()
-            io.write(FrameType.PUSH_END, ChunkCodec.encodePushEnd(index, count, root))
-            roots += root.toHex()
         }
 
         emit(TransferEvent.Progress(sent, total, 0, files.lastOrNull()?.meta ?: FileMeta("", 0)))
@@ -815,75 +819,122 @@ class TransferEngine(
         emit: suspend (TransferEvent) -> Unit,
     ) {
         val total = offer.files.sumOf { it.size }.coerceAtLeast(1)
-        val roots = ArrayList<String>(offer.files.size)
         var received = 0L
         var lastEmit = 0L
         var windowStart = System.nanoTime()
         var windowBytes = 0L
 
-        for ((index, meta) in offer.files.withIndex()) {
+        // This loop only takes frames off the socket and decrypts them; hashing and the disk run beside it.
+        val roots: List<String>? = coroutineScope {
+            val queue = Channel<Pushed>(AHEAD)
+            val writer = async { writePushed(offer, delta, queue) }
+            var cancelled = false
+            try {
+                files@ for ((index, meta) in offer.files.withIndex()) {
+                    var count = 0
+                    var fileBytes = 0L
+                    while (true) {
+                        ensureActive()
+                        val frame = io.readFrame()
+                        when (frame.type) {
+                            FrameType.PUSH_CHUNK -> {
+                                val c = ChunkCodec.decodePush(frame)
+                                if (c.fileIndex != index)
+                                    throw ProtocolException("unexpected push chunk for file ${c.fileIndex}")
+                                if (fileBytes + c.size > meta.size)
+                                    throw ProtocolException("${meta.name} overruns its offered size")
+                                queue.send(Pushed.Piece(c, async(Dispatchers.Default) { Blake3.hash(c.bytes, c.offset) }))
+                                count++; fileBytes += c.size
+                                received += c.size; windowBytes += c.size
+                                val now = System.currentTimeMillis()
+                                val windowNs = System.nanoTime() - windowStart
+                                if (now - lastEmit >= 100) {
+                                    val bps = if (windowNs > 0) (windowBytes * 1_000_000_000L / windowNs) else 0
+                                    emit(TransferEvent.Progress(received, total, bps, meta))
+                                    lastEmit = now; windowStart = System.nanoTime(); windowBytes = 0
+                                }
+                            }
+                            FrameType.PUSH_END -> {
+                                val end = ChunkCodec.decodePushEnd(frame.body.copyOfRange(1, frame.body.size))
+                                if (end.fileIndex != index || end.count != count || fileBytes != meta.size)
+                                    throw ProtocolException("${meta.name} ended inconsistently")
+                                queue.send(Pushed.End(end.root))
+                                break
+                            }
+                            FrameType.CANCEL -> { cancelled = true; break@files }
+                            else -> throw ProtocolException("expected PUSH_CHUNK, got ${frame.type}")
+                        }
+                    }
+                }
+                queue.close()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e      // we were cancelled, or the writer failed: then the scope reports its exception
+            } catch (e: Exception) {
+                // The connection went: let everything that did arrive reach the disk first, so a retry resumes after it.
+                queue.close(e)
+                writer.join()
+                throw e
+            }
+            val written = writer.await()
+            if (cancelled) null else written
+        }
+        if (roots == null) { emit(TransferEvent.Cancelled); return }
+
+        emit(TransferEvent.Progress(received, total, 0, offer.files.lastOrNull() ?: FileMeta("", 0)))
+        finishReceive(io, offer, delta, roots, started, emit)
+    }
+
+    /**
+     * The disk side of [receivePush]: files are created, written, checked and published strictly in order. Returns the
+     * roots of the files that were finished; fewer than offered when [queue] closes early (the sender cancelled). However it
+     * ends, the checked chunks of an unfinished file go to the staging pool.
+     */
+    private suspend fun CoroutineScope.writePushed(
+        offer: Offer, delta: DeltaReceiver, queue: ReceiveChannel<Pushed>,
+    ): List<String> {
+        val roots = ArrayList<String>(offer.files.size)
+        for (meta in offer.files) {
             val target = delta.targetFor(meta)
             val part = File(target.parentFile, "${target.name}.${System.nanoTime()}.part")
             val manifest = ArrayList<ChunkEntry>()
-            val fileHasher = Blake3()
-            var fileBytes = 0L
             var done = false
             val out = part.outputStream().buffered(CHUNK_SIZE)
+            val whole = RootHasher(this)
             try {
-                loop@ while (true) {
-                    val (type, payload) = io.read()
-                    when (type) {
-                        FrameType.PUSH_CHUNK -> {
-                            val c = ChunkCodec.decodePush(payload)
-                            if (c.fileIndex != index)
-                                throw ProtocolException("unexpected push chunk for file ${c.fileIndex}")
-                            if (fileBytes + c.payload.size > meta.size)
-                                throw ProtocolException("${meta.name} overruns its offered size")
-                            val hash = Blake3.hash(c.payload)
-                            if (!hash.contentEquals(c.hash))
-                                throw ProtocolException("push chunk failed hash check")
-                            out.write(c.payload)
-                            fileHasher.update(c.payload)
-                            manifest += ChunkEntry(c.payload.size, hash)
-                            fileBytes += c.payload.size
-                            received += c.payload.size; windowBytes += c.payload.size
-                            val now = System.currentTimeMillis()
-                            val windowNs = System.nanoTime() - windowStart
-                            if (now - lastEmit >= 100) {
-                                val bps = if (windowNs > 0) (windowBytes * 1_000_000_000L / windowNs) else 0
-                                emit(TransferEvent.Progress(received, total, bps, meta))
-                                lastEmit = now; windowStart = System.nanoTime(); windowBytes = 0
-                            }
-                        }
-                        FrameType.PUSH_END -> {
-                            val end = ChunkCodec.decodePushEnd(payload)
-                            if (end.fileIndex != index || end.count != manifest.size || fileBytes != meta.size)
-                                throw ProtocolException("${meta.name} ended inconsistently")
-                            val root = fileHasher.digest()
-                            if (!root.contentEquals(end.root))
-                                throw ProtocolException(tr("{0} failed integrity check", meta.name))
-                            out.close()
-                            java.nio.file.Files.move(part.toPath(), target.toPath(),
-                                java.nio.file.StandardCopyOption.REPLACE_EXISTING)
-                            val hex = root.toHex()
-                            delta.publishIndex(target, manifest, hex)
-                            roots += hex
-                            done = true
-                            break@loop
-                        }
-                        FrameType.CANCEL -> { emit(TransferEvent.Cancelled); return }
-                        else -> throw ProtocolException("expected PUSH_CHUNK, got $type")
+                for (item in queue) when (item) {
+                    is Pushed.Piece -> {
+                        val hash = item.hash.await()
+                        val c = item.chunk
+                        if (!hash.contentEquals(c.hash))
+                            throw ProtocolException("push chunk failed hash check")
+                        whole.add(c.bytes, c.offset)
+                        out.write(c.bytes, c.offset, c.size)
+                        manifest += ChunkEntry(c.size, hash)
+                    }
+                    is Pushed.End -> {
+                        whole.close()
+                        val root = whole.root.await()
+                        if (!root.contentEquals(item.root))
+                            throw ProtocolException(tr("{0} failed integrity check", meta.name))
+                        out.close()
+                        java.nio.file.Files.move(part.toPath(), target.toPath(),
+                            java.nio.file.StandardCopyOption.REPLACE_EXISTING)
+                        val hex = root.toHex()
+                        delta.publishIndex(target, manifest, hex)
+                        roots += hex
+                        done = true
+                        break
                     }
                 }
             } finally {
+                whole.close()
                 runCatching { out.close() }
                 if (!done) salvage(part, manifest, delta.stagingPool())
                 part.delete()
             }
+            if (!done) break
         }
-
-        emit(TransferEvent.Progress(received, total, 0, offer.files.lastOrNull() ?: FileMeta("", 0)))
-        finishReceive(io, offer, delta, roots, started, emit)
+        return roots
     }
 
     /** Move the verified chunks of an interrupted push into the staging pool,

@@ -579,8 +579,8 @@ also listens on the well-known port `DirectWifi.PORT` = 47474 (`TransferServer.o
 links use the link's address while it is on (`LocalIp.directLinkAddress`): the phone's own Wi-Fi usually stays up beside the group.
 
 *Make a CrossDrop Wi-Fi* — `net/DirectLink` asks for a **Wi-Fi Direct group** (`WifiP2pManager.createGroup` with
-`WifiP2pConfig.Builder().setNetworkName/setPassphrase`, API 29 = our minSdk; 2.4 GHz first so every laptop sees it, then
-band auto, never persistent). **Everything in `DirectLink` runs on the main looper** (jobs on `Dispatchers.Main`, tied to their request
+`WifiP2pConfig.Builder().setNetworkName/setPassphrase`, API 29 = our minSdk; bands from `DirectWifi.bandsToTry`, see "Direct link
+speed" below; never persistent). **Everything in `DirectLink` runs on the main looper** (jobs on `Dispatchers.Main`, tied to their request
 and cancelled with it; `DirectLinkMachine.owns/pending/idle` gate every step). **A group is only removed after `requestGroupInfo` shows
 it is ours** (the CrossDrop name, or the name this run's maker picked) **and no newer request wants it** (`machine.idle()`): another app's
 group (Quick Share, a printer) is never touched, whatever the timing; a follow-up removal 2 s after Stop is cancelled by a new start. A
@@ -593,7 +593,7 @@ can't (Wi-Fi switched off, no P2P, busy, refused, never formed), it **falls back
 random SSID/password; `DirectLinkState.On.oneTap = false`, and `wifiWasOff` makes the screen say "turn on Wi-Fi … so others can join in
 one tap"). Both need `CHANGE_WIFI_STATE` + Nearby devices on 13+, or the Location permission *and* Location switched on before 13, so
 `ACCESS_FINE_LOCATION` is declared through API 32 and asked for only here, after an explanation. The phone answers whenever it likes or
-never, so `core/connect/DirectLinkMachine` (tested) tags every request: a 25 s start timeout covering the whole fallback chain
+never, so `core/connect/DirectLinkMachine` (tested) tags every request: a 35 s start timeout covering the whole fallback chain
 (`pending(request)` gates each step), Stop that cancels a start in flight, and late answers for an older request are undone (late group
 removed, late hotspot closed). The screen shows the **network name and password in large type straight away** (a laptop can't scan),
 then the QR: the standard `WIFI:T:WPA;S:..;P:..;` text plus CrossDrop's own field `CD:<ipv4>/<port>/<instance id>;` before `;;`
@@ -639,7 +639,7 @@ The Swift engine answers ANNOUNCE; it agrees to PAIR only for "Add a device" (`p
 iOS debug launch args: `-dev_join '<code>'`, `-dev_join_skip_wifi '<code>'`, `-dev_scan YES`. `crossdrop-cli announce --to h:p --port N`
 and `recv` (prints `ANNOUNCED-FROM …`) cover it; `SwiftInteropTest` checks ANNOUNCE both ways and the pairing crypto has the same
 known-answer vectors in Kotlin `ControlTest` and Swift `ControlTests`.
-Debug hooks: Android `-e dev_directlink on|own|fail` (on = the CrossDrop Wi-Fi, own = the fallback hotspot; the forced code carries the
+Debug hooks: Android `-e dev_directlink on|wide|own|fail` (on = the CrossDrop Wi-Fi on 5 GHz, wide = on 2.4, own = the fallback hotspot; the forced code carries the
 device's real address/port), `-e dev_join_wifi 1` (one-tap join for real), `-e dev_join_wifi_skip <host>` (skips the Wi-Fi step and announces
 to `<host>:47474`), `-e dev_ble_peer 'Galaxy S24'`
 (a Bluetooth-only radar node: emulators have no Bluetooth peers), `-e dev_join '<code>'` (real
@@ -665,6 +665,24 @@ Pixel), the hotspot fallback path on a real phone, a large file over the group (
 Real-hardware probe (takes the Mac off its Wi-Fi; restore with Wi-Fi off/on, `networksetup -setairportpower en0 off/on`):
 `JAVA_TOOL_OPTIONS=-Dcrossdrop.directWifiProbe=1 ./gradlew --offline :desktop:test --tests 'com.crossdrop.DirectWifiProbe' --rerun -i`
 with a phone showing "Your CrossDrop Wi-Fi is on". Run it from a script that restores Wi-Fi itself: the machine has no internet meanwhile.
+
+**Direct link speed (5 GHz)**: on home Wi-Fi every byte crosses the air twice (phone → router → laptop), over the CrossDrop Wi-Fi once.
+
+- *Band*: `DirectWifi.bandsToTry`: 5 GHz, then 2.4, then the phone's choice, then the hotspot. "Busy" answers are asked again (3×, 0.7 s: the
+  system refuses a new group until the old one is gone; `awaitNoGroup`), a 5 GHz group that never forms is given 6 s. The maker can't know
+  what the other device supports, so while nobody has joined its screen offers **Switch to 2.4 GHz** for old devices (and back:
+  `DirectLink.restart(widest)`; not remembered), and the joiner's "Couldn't find" message points at it (all platforms).
+  `DirectLinkState.On.fast/widest` drive it, `fast` from the group's real frequency.
+- *Address*: a device can be seen over the router and over the link at once. `mergePeers` keeps every address (`Peer.alternates`) with
+  `192.168.49.*` (`DirectWifi.isLinkAddress`) first, and `PeerLiveness` probes them all and passes the peer on with the first that answers:
+  it moves to the link when that comes up and back when it ends. (Before, mDNS's router address always won: transfers would have
+  gone through the router, or the device would have vanished because it had left that Wi-Fi.) iOS only joins: `AppContainer.sightedPeers` lets
+  a link address win.
+- *Reaching it*: the help card only shows when nobody is on the radar, so Settings → Discovery has "Connect directly" (Android) / "Join
+  a CrossDrop Wi-Fi" (desktop, iPhone/iPad). The maker's "… is connected" counts devices reached over the link (`linkedNames`).
+- Tests: `DirectWifiTest`, `PeerDiscoveryTest`. Android 16 emulator (2026-12-07; it does make real Wi-Fi Direct groups, 2.4 GHz only): 5 GHz refused
+  → 2.4 GHz up in under 1 s, switching bands over a running group 3×, Stop leaves none. **Not proven**: a real 5 GHz group, any speed gain, two
+  devices that share a router and then link up.
 
 ## Shake to connect
 
@@ -958,6 +976,31 @@ sanitizer; `..`, separators, Windows device names can't climb out or alias), `to
   file removes the emptied folders; moving the inbox carries them (`InboxStore.moveFrom`).
 - Tests: `FolderTransferTest` (real send/receive twice with no duplicates, hostile `dir`/names, wipe and move scope, too many
   files, links), `FoldersTest` (rules and wire compatibility).
+
+## Transfer speed: the engine and keeping the phone awake
+
+- **Pipeline** (`core/transfer/ChunkPipeline.kt`): on the v3 push path the engine's own coroutine is the only one that touches the socket
+  and emits events. Reading + FastCDC cutting, chunk hashes, the whole-file hash and (receiving) the disk run beside it on other
+  cores, strictly in order, with at most `AHEAD` = 32 chunks waiting. Nothing on the wire changed. `writePushed` owns the disk: when
+  the connection drops, what already arrived is written and salvaged before the error is reported. The loops call `ensureActive()` per
+  chunk so a cancel counts at once. v1 and v2 receives are still sequential (they only gain the faster cipher), so re-sending a
+  same-named file runs at the old speed; v2 sending cuts and hashes ahead for its manifest.
+- **Cipher** (`RecordCipher`): the platform's ChaCha20-Poly1305 (`ChaCha20/Poly1305/NoPadding` on Android, `ChaCha20-Poly1305` on the JDK),
+  only after it sealed two records to exactly BouncyCastle's bytes and opened them again; else BouncyCastle.
+- **Allocate little**: 0.13.1 allocated about 3x what it received and the garbage collector ran all through a transfer. `FrameIO` reuses its
+  buffers (up to 512 KB), `readFrame()` hands out the decrypted frame without a copy (a `PushChunk` is a window into it), `write` takes
+  the payload in parts, `Blake3` uses scratch arrays.
+- **Awake** (`service/KeepAwake`, held by `TransferService`): a partial wake lock while a session, Switch phones or a connected browser share
+  is active (10 min timeout, renewed; released when idle or after a quiet spell). A `WIFI_MODE_FULL_HIGH_PERF` lock **only below
+  Android 14**: from 14 on it silently becomes the low-latency lock, whose documentation says throughput may drop. `Root` sets the
+  window's `FLAG_KEEP_SCREEN_ON` while the transfer screen is showing a running transfer.
+- **Measured 2026-12-07** (1.5 GB, first-time send from the Mac's Swift CLI to the release APK in the Android 16 emulator through `adb forward`,
+  which itself tops out near 180 MB/s): 0.13.1 58 MB/s in the background / 37 on screen, now 165 / 101. Give every round a new
+  file name: a repeated name takes the v2 path and measures something else. Swift engine alone on the Mac: 173 MB/s, still sequential.
+  **Real phone, same day** (Honor 600 Pro, Android 17, hosting the hotspot the Mac is on, 5 GHz; 300 MB, release APKs, Swift CLI on the Mac):
+  receiving 23 → 86 MB/s, sending 21 → 88 MB/s (raw TCP over that link: 62-86). **Not proven**: the Wi-Fi lock on Android 10-13, screen off.
+- Tests: `PushPipelineTest`, `FrameIOTest`, `CryptoTest`. Tests listen through `loopbackListener()`, not `ServerSocket(0)`: macOS can give a
+  wildcard listener a port another program holds on 127.0.0.1, and the test then talks to that program.
 
 ## Speed and time left
 

@@ -1,11 +1,17 @@
 package com.crossdrop.core.discovery
 
+import com.crossdrop.core.Endpoint
 import com.crossdrop.core.Peer
+import com.crossdrop.core.connect.DirectWifi
 
 /**
  * Folds every source's sightings into one node per [Peer.instanceId]. A sighting that can
  * reach the peer (NSD) speaks for its identity — a BLE sighting that merely knows the
  * peer exists must not replace the name the peer advertised with a placeholder.
+ *
+ * A device seen at several addresses keeps them all, an address on a CrossDrop Wi-Fi first: over that link the data
+ * crosses the air once, through the router twice. (It also matters for being seen at all: a device that left the
+ * router's Wi-Fi to join the link stays in mDNS caches at its old, dead address.)
  */
 fun mergePeers(sources: Iterable<Map<String, Peer>>): Map<String, Peer> {
     val merged = linkedMapOf<String, Peer>()
@@ -18,8 +24,10 @@ fun mergePeers(sources: Iterable<Map<String, Peer>>): Map<String, Peer> {
 
 private fun combine(a: Peer, b: Peer): Peer {
     val (lead, other) = if (a.endpoint == null && b.endpoint != null) b to a else a to b
+    val seenAt = (lead.addresses() + other.addresses()).distinct().sortedByDescending { DirectWifi.isLinkAddress(it.host) }
     return lead.copy(
-        endpoint = lead.endpoint ?: other.endpoint,
+        endpoint = seenAt.firstOrNull(),
+        alternates = seenAt.drop(1),
         sources = lead.sources + other.sources,
         rssi = lead.rssi ?: other.rssi,
         lastSeenMs = maxOf(lead.lastSeenMs, other.lastSeenMs),
@@ -28,6 +36,9 @@ private fun combine(a: Peer, b: Peer): Peer {
         platform = lead.platform ?: other.platform,
     )
 }
+
+/** Everywhere this device was seen, the one to prefer first. */
+internal fun Peer.addresses(): List<Endpoint> = listOfNotNull(endpoint) + alternates
 
 /**
  * Which advertised service names currently back each peer id. A peer can be advertised under
