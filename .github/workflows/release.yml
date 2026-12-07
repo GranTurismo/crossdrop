@@ -243,8 +243,7 @@ jobs:
         run: |
           set -euo pipefail
           AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$ASC_KEY" -authenticationKeyID "$APPSTORE_KEY_ID" -authenticationKeyIssuerID "$APPSTORE_ISSUER_ID")
-          xcodebuild -project ios/CrossDrop.xcodeproj -scheme CrossDrop -configuration Release \
-            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/CrossDrop-iOS.xcarchive" "${AUTH[@]}" archive
+          tools/release/appstore_archive.sh ios "$RUNNER_TEMP/CrossDrop-iOS.xcarchive"   # no development certificate, see the script
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/CrossDrop-iOS.xcarchive" \
             -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/export-ios" "${AUTH[@]}"
 
@@ -253,10 +252,36 @@ jobs:
         run: |
           set -euo pipefail
           AUTH=(-allowProvisioningUpdates -authenticationKeyPath "$ASC_KEY" -authenticationKeyID "$APPSTORE_KEY_ID" -authenticationKeyIssuerID "$APPSTORE_ISSUER_ID")
-          xcodebuild -project ios/CrossDrop.xcodeproj -scheme CrossDrop -configuration Release \
-            -destination 'generic/platform=macOS,variant=Mac Catalyst' -archivePath "$RUNNER_TEMP/CrossDrop-Mac.xcarchive" "${AUTH[@]}" archive
+          tools/release/appstore_archive.sh mac "$RUNNER_TEMP/CrossDrop-Mac.xcarchive"
           xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/CrossDrop-Mac.xcarchive" \
             -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/export-mac" "${AUTH[@]}"
+
+      - name: Do the signed apps have their entitlements? (dry run only, an upload leaves no file here)
+        if: steps.gate.outputs.run == 'true' && needs.prepare.outputs.publish != 'true'
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"; mkdir check
+          unzip -q export-ios/*.ipa -d check/ios
+          pkgutil --expand-full "$(ls export-mac/*.pkg)" check/mac
+          check() {  # check <app or appex> <entitlements file it must include, or empty>
+            [ -d "$1" ] || { echo "::error::no bundle at $1"; exit 1; }
+            codesign -dvv "$1" 2>&1 | grep -E '^(Identifier|Authority|TeamIdentifier)=' | head -3
+            codesign --verify --strict "$1"
+            codesign -d --entitlements - --xml "$1" 2>/dev/null | plutil -convert xml1 -o got.plist -
+            sed -n 's/.*<key>\(.*\)<\/key>.*/    \1/p' got.plist
+            codesign -dvv "$1" 2>&1 | grep -q '^Authority=Apple Distribution' || { echo "::error::$1 isn't signed for distribution"; exit 1; }
+            [ -z "$2" ] && return 0
+            plutil -convert xml1 -o want.plist "$2"
+            sed -n 's/.*<key>\(.*\)<\/key>.*/\1/p' want.plist | while read -r k; do
+              grep -qF "<key>$k</key>" got.plist || { echo "::error::$1 lost the entitlement $k"; exit 1; }
+            done
+          }
+          R="$GITHUB_WORKSPACE/ios"
+          ios="$(find check/ios -name CrossDrop.app -type d | head -1)"; mac="$(find check/mac -name CrossDrop.app -type d | head -1)"
+          check "$ios" "$R/CrossDrop/CrossDrop.entitlements"
+          check "$ios/PlugIns/CrossDropShare.appex" ""
+          check "$mac" "$R/CrossDrop/CrossDrop-Mac.entitlements"
+          check "$mac/Contents/PlugIns/CrossDropShare.appex" "$R/CrossDropShare/CrossDropShare-Mac.entitlements"
 
       - name: Summary
         if: steps.gate.outputs.run == 'true'
