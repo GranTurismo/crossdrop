@@ -95,6 +95,10 @@ dependencies {
     // "Scan a code": decodes the other phone's private-link code.
     implementation(libs.zxing.core)
     implementation(libs.play.review)
+    constraints {
+        // Both camera-view and play-review ask for fragment 1.1.0, which Play flags as an outdated SDK.
+        implementation(libs.fragment)
+    }
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.kotlinx.serialization.json)
 
