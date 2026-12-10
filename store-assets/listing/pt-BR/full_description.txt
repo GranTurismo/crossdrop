@@ -1,4 +1,4 @@
-Envie fotos, vídeos, apps e arquivos para quem está por perto, sem internet, sem cadastro e sem anúncios. O CrossDrop leva tudo direto do seu celular para o outro aparelho pelo seu próprio Wi-Fi, na velocidade máxima da rede local. Nada passa por servidor nenhum.
+Transfira fotos, vídeos, apps e arquivos do celular para o PC, notebook, Mac ou outro celular sem cabo. O CrossDrop envia tudo sem fio pelo seu próprio Wi-Fi, na velocidade máxima da rede local, sem internet, sem cadastro e sem anúncios. Nada passa por servidor nenhum, e funciona também com arquivos grandes.
 
 QUEM RECEBE NÃO PRECISA DO APP
 Toque em "Enviar para qualquer um" e um QR code aparece na tela. A outra pessoa escaneia com a câmera e baixa os arquivos pelo navegador. Funciona com iPhone, Android, Mac, Windows, Linux e Chromebook. Se forem vários arquivos, eles chegam juntos em um zip. O link só funciona na sua rede local.

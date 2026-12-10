@@ -1,4 +1,4 @@
-Fotoğrafları, videoları, uygulamaları ve dosyaları yakınınızdaki kişilere internet olmadan, hesap açmadan ve reklam görmeden gönderin. CrossDrop dosyaları telefonunuzdan doğrudan diğer cihaza, kendi Wi-Fi ağınız üzerinden ve yerel ağın tam hızıyla aktarır. Hiçbir şey sunucudan geçmez.
+Fotoğrafları, videoları, uygulamaları ve dosyaları telefonunuzdan bilgisayara, dizüstüne, Mac'e veya başka bir telefona kablosuz aktarın. CrossDrop bunları kendi Wi-Fi ağınız üzerinden, yerel ağın tam hızıyla gönderir; internet, hesap ve reklam yok. Hiçbir şey sunucudan geçmez ve büyük dosyalar da sorun değil.
 
 KARŞI TARAFTA UYGULAMA GEREKMEZ
 "Herkese gönder" düğmesine dokunun; ekranda bir QR kod belirir. Karşınızdaki kişi kodu kamerasıyla okutup dosyaları tarayıcıdan indirir. iPhone, Android, Mac, Windows, Linux ve Chromebook'ta çalışır. Birden fazla dosya tek bir zip dosyası olarak iner. Bağlantı yalnızca yerel ağınızda çalışır.
