@@ -1,1 +1,1 @@
-CrossDrop: Kirim File Offline
+CrossDrop: Transfer File ke PC

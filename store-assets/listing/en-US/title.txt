@@ -1,1 +1,1 @@
-CrossDrop: Offline File Share
+CrossDrop: File Transfer to PC

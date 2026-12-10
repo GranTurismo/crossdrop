@@ -1,4 +1,4 @@
-Kirim foto, video, aplikasi, dan file ke orang di sekitar Anda tanpa internet, tanpa akun, dan tanpa iklan. CrossDrop mengirimnya langsung dari ponsel Anda ke perangkat lain lewat Wi-Fi Anda sendiri, dengan kecepatan penuh jaringan lokal. Tidak ada yang melewati server.
+Kirim foto, video, aplikasi, dan file dari HP ke laptop, PC, Mac, atau HP lain tanpa kabel. CrossDrop mentransfernya secara nirkabel lewat Wi-Fi Anda sendiri dengan kecepatan penuh jaringan lokal, tanpa internet, tanpa akun, dan tanpa iklan. Tidak ada yang melewati server, dan file besar pun bisa.
 
 PENERIMA TIDAK PERLU APLIKASI
 Ketuk "Kirim ke siapa saja", lalu kode QR akan muncul. Penerima cukup memindainya dengan kamera dan mengunduh file lewat browser. Berfungsi di iPhone, Android, Mac, Windows, Linux, dan Chromebook. Kalau ada beberapa file, semuanya diterima dalam satu file zip. Tautannya hanya berfungsi di jaringan lokal Anda.
