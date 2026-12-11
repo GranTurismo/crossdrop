@@ -1,0 +1,94 @@
+{
+ "_doc": "Reel voice-over: the same Chatterbox takes as the film, placed on the 33.5 s reel timeline (js/timeline.js).",
+ "lines": [
+  {
+   "id": "hook1",
+   "at": 0.35,
+   "end": 2.4,
+   "text": "Your devices live in different worlds."
+  },
+  {
+   "id": "logo1",
+   "at": 3.15,
+   "end": 3.9,
+   "anchor": "CrossDrop",
+   "text": "Meet CrossDrop."
+  },
+  {
+   "id": "logo2",
+   "at": 3.95,
+   "end": 6.1,
+   "text": "Share anything, with any device nearby.",
+   "caption": "Share anything with any device nearby."
+  },
+  {
+   "id": "radar1",
+   "at": 6.55,
+   "end": 9.4,
+   "text": "Open it, and nearby devices simply appear on your radar.",
+   "caption": "Open it and nearby devices simply appear on your radar."
+  },
+  {
+   "id": "send1",
+   "at": 9.65,
+   "end": 11.5,
+   "anchor": "Tap",
+   "text": "Tap a device, pick your photos,"
+  },
+  {
+   "id": "send2",
+   "at": 11.55,
+   "end": 15.6,
+   "text": "and they fly across at full Wi-Fi speed. Device to device, never through the cloud."
+  },
+  {
+   "id": "crypto",
+   "at": 16.0,
+   "end": 19.2,
+   "text": "End-to-end encrypted. Nothing in between. Not even us."
+  },
+  {
+   "id": "any1",
+   "at": 19.35,
+   "end": 20.95,
+   "text": "No app? No problem."
+  },
+  {
+   "id": "no2",
+   "at": 24.22,
+   "end": 25.0,
+   "text": "No accounts."
+  },
+  {
+   "id": "no3",
+   "at": 24.97,
+   "end": 25.75,
+   "text": "No ads."
+  },
+  {
+   "id": "no4",
+   "at": 25.72,
+   "end": 26.5,
+   "text": "No tracking."
+  },
+  {
+   "id": "drop",
+   "at": 26.5,
+   "end": 28.0,
+   "anchor": "Just",
+   "text": "Just drop it."
+  },
+  {
+   "id": "outro1",
+   "at": 28.55,
+   "end": 29.25,
+   "text": "CrossDrop."
+  },
+  {
+   "id": "outro2",
+   "at": 29.3,
+   "end": 32.05,
+   "text": "Free on Android, iPhone, Mac, and Windows."
+  }
+ ]
+}

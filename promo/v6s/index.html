@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>CrossDrop v6 Reel (real app, question hook)</title>
+<style>
+@font-face { font-family: 'Sora'; src: url('fonts/Sora.woff2') format('woff2'); font-weight: 100 800; font-display: block; }
+@font-face { font-family: 'Inter'; src: url('fonts/Inter.woff2') format('woff2'); font-weight: 100 900; font-display: block; }
+:root { --ink: #06080C; --mint: #5CF2C0; --text: #F4F7F9; }
+html, body { margin: 0; background: var(--ink); }
+#stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: Inter, sans-serif; color: var(--text);
+  background: radial-gradient(900px 700px at 50% 38%, #0f1d1a 0%, rgba(6,8,12,0) 70%), var(--ink); }
+.abs { position: absolute; left: 0; top: 0; }
+#world { position: absolute; inset: 0; transform-origin: 540px 900px; }
+/* phone: the screen recording inside a slim bezel */
+#phone { border-radius: 58px; background: #14181d; box-shadow: 0 0 0 2px #262c33, 0 40px 90px rgba(0,0,0,.6), 0 0 120px rgba(92,242,192,.10); }
+#phone img { position: absolute; border-radius: 46px; }
+/* Mac: the window capture (title bar included) */
+#mac { border-radius: 18px; overflow: hidden; box-shadow: 0 0 0 1.5px rgba(255,255,255,.10), 0 40px 100px rgba(0,0,0,.65); }
+#mac img { display: block; width: 100%; height: 100%; }
+/* on-screen text: plain, bold, native */
+.t { position: absolute; left: 0; width: 1080px; text-align: center; text-shadow: 0 4px 24px rgba(0,0,0,.65), 0 2px 4px rgba(0,0,0,.5); }
+#hook1 { top: 158px; font-weight: 850; font-size: 96px; letter-spacing: -2.5px; line-height: 1.04; }
+#hook1 .hl { color: var(--mint); }
+#hook1 .arrow { color: var(--mint); }
+#hook2 { top: 372px; font-weight: 700; font-size: 44px; color: rgba(244,247,249,.86); }
+#hook2 .arrow { color: var(--mint); }
+#pill { position: absolute; top: 448px; left: 540px; height: 62px; padding: 0 28px 0 12px; border-radius: 31px; display: flex; align-items: center; gap: 14px;
+  background: rgba(20,26,30,.92); box-shadow: 0 0 0 2px rgba(92,242,192,.55), 0 10px 30px rgba(0,0,0,.5); font-weight: 750; font-size: 34px; white-space: nowrap; transform-origin: 0 50%; }
+#pill .n { width: 42px; height: 42px; border-radius: 21px; background: var(--mint); color: #04130D; display: grid; place-items: center; font-size: 26px; font-weight: 850; }
+.side { position: absolute; left: 468px; width: 470px; }
+.side .big { font-weight: 850; font-size: 62px; line-height: 1.04; letter-spacing: -1.2px; text-shadow: 0 4px 24px rgba(0,0,0,.6); }
+.side .sub { margin-top: 18px; font-weight: 650; font-size: 34px; color: rgba(244,247,249,.75); }
+.chip { display: inline-flex; align-items: center; gap: 12px; height: 58px; padding: 0 24px; margin: 14px 12px 0 0; border-radius: 29px; font-weight: 700; font-size: 30px;
+  background: rgba(92,242,192,.12); box-shadow: inset 0 0 0 2px rgba(92,242,192,.45); color: #dffcf1; white-space: nowrap; }
+.chip svg { width: 26px; height: 26px; }
+.tap { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.tap .dot { position: absolute; width: 92px; height: 92px; margin: -46px; border-radius: 50%; background: rgba(255,255,255,.55); box-shadow: 0 0 0 3px rgba(255,255,255,.85), 0 6px 20px rgba(0,0,0,.4); }
+.tap .ring { position: absolute; width: 92px; height: 92px; margin: -46px; border-radius: 50%; box-shadow: 0 0 0 4px rgba(92,242,192,.95); }
+.card { position: absolute; width: 270px; height: 360px; margin: -180px 0 0 -135px; border-radius: 18px; background: #fff; padding: 9px; box-sizing: border-box;
+  box-shadow: 0 30px 60px rgba(0,0,0,.55); }
+.card img { width: 100%; height: 100%; object-fit: cover; border-radius: 11px; display: block; }
+#end { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding-bottom: 260px; box-sizing: border-box; }
+#mark { width: 168px; height: 168px; border-radius: 50%; position: relative; }
+#mark .ring { position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 0 15px var(--mint), 0 0 70px rgba(92,242,192,.45); }
+#mark .dot { position: absolute; left: 50%; top: 50%; width: 62px; height: 62px; margin: -31px; border-radius: 50%; background: var(--mint); box-shadow: 0 0 40px rgba(92,242,192,.7); }
+#word { margin-top: 44px; font-family: Sora; font-weight: 700; font-size: 128px; letter-spacing: -3px; }
+#free { margin-top: 26px; font-weight: 700; font-size: 40px; color: rgba(244,247,249,.9); text-align: center; line-height: 1.35; }
+#search { margin-top: 34px; font-weight: 750; font-size: 36px; color: var(--mint); }
+#tag { margin-top: 18px; font-weight: 600; font-size: 32px; color: rgba(244,247,249,.62); }
+</style></head>
+<body>
+<div id="stage">
+  <div id="world">
+    <div id="mac" class="abs"><img id="macImg"></div>
+    <div id="phone" class="abs"><img id="phoneImg"></div>
+    <div id="cards"></div>
+  </div>
+  <div id="taps"></div>
+  <div id="hook1" class="t">Still emailing photos<br>to <span class="hl">yourself?</span></div>
+  <div id="hook2" class="t">Android <span class="arrow">→</span> Mac in seconds. No cable.</div>
+  <div id="pill"><span class="n">1</span><span class="l">tap your Mac</span></div>
+  <div id="side1" class="side"><div class="big">Straight over<br>your Wi‑Fi</div><div class="sub">no cable · no cloud</div></div>
+  <div id="side2" class="side"><div class="big">Already<br>on the Mac.</div><div id="chips"></div></div>
+  <div id="shade" class="abs" style="width:1080px;height:1920px;background:#06080C"></div>
+  <div id="end">
+    <div id="mark"><div class="ring"></div><div class="dot"></div></div>
+    <div id="word">CrossDrop</div>
+    <div id="free">Free on Android · iPhone<br>Mac · Windows · Linux</div>
+    <div id="search">Search “CrossDrop” in your app store</div>
+    <div id="tag">no cable · no cloud · no account</div>
+  </div>
+</div>
+<script src="js/timeline.js"></script>
+<script>
+'use strict';
+const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+const lerp = (a, b, u) => a + (b - a) * u;
+const ramp = (t, t0, t1) => clamp((t - t0) / (t1 - t0));
+const ioCubic = u => (u < 0.5 ? 4 * u ** 3 : 1 - (-2 * u + 2) ** 3 / 2);
+const oCubic = u => 1 - (1 - u) ** 3;
+const oBack = u => { const s = 1.5; return 1 + (s + 1) * (u - 1) ** 3 + s * (u - 1) ** 2; };
+const $ = id => document.getElementById(id);
+const pad5 = n => String(n).padStart(5, '0');
+const check = '<svg viewBox="0 0 24 24" fill="none" stroke="#5CF2C0" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5l5 5 10-11"/></svg>';
+$('chips').innerHTML = ['4 photos · 1.7 MB', 'full quality', 'end-to-end encrypted'].map(c => `<span class="chip">${check}${c}</span>`).join('');
+
+// photo cards (the files exactly as the Mac received them)
+const CARDS = [
+  { x: 205, y: 640, r: -11 }, { x: 420, y: 600, r: -4 }, { x: 650, y: 615, r: 5 }, { x: 870, y: 650, r: 12 },
+].map((c, i) => { const d = document.createElement('div'); d.className = 'card'; d.innerHTML = `<img src="media/photos/r${i + 1}.jpg">`; $('cards').appendChild(d); return { ...c, el: d }; });
+
+const PHONE_AR = 640 / 1428;
+// tap marks: device pixels -> the phone as it sits before the split (scale = 1290 / 2856)
+const TAPMARKS = [[EV.tapMac, TAPS.mac], [EV.tapPhotos, TAPS.photos], ...EV.picks.map((t, i) => [t, TAPS.picks[i]]), [EV.tapDone, TAPS.done]]
+  .map(([t, [dx, dy]]) => { const d = document.createElement('div'); d.className = 'tap'; d.innerHTML = '<div class="ring"></div><div class="dot"></div>'; $('taps').appendChild(d); return { t, dx, dy, el: d }; });
+const LAY = {                      // phone screen height + top-left, before and after the split
+  a: { h: 1290, x: (1080 - 1290 * PHONE_AR) / 2, y: 536 },
+  b: { h: 820, x: 58, y: 958 },
+};
+const MAC = { x: 20, y: 250, w: 1040, h: 1040 * 760 / 1080 };
+const STEPS = [[0, '1', 'tap your Mac'], [EV.tapPhotos + 0.05, '2', 'pick photos'], [4.5, '3', 'Done']];
+
+const imgs = { phone: $('phoneImg'), mac: $('macImg') };
+async function setImg(el, src) {
+  if (el.dataset.src === src) return;
+  el.dataset.src = src; el.src = src;
+  try { await el.decode(); } catch (e) { console.error('decode ' + src); }
+}
+function op(el, v) { el.style.opacity = v.toFixed(3); el.style.visibility = v <= 0.001 ? 'hidden' : 'visible'; }
+
+async function seek(t) {
+  const P = recTime(t);
+  const k = clamp(Math.round((P - PHONE0) * 60), 0, PHONE_N - 1);
+  const m = clamp(Math.round((P - MAC0) * 60), 0, MAC_N - 1);
+  const jobs = [setImg(imgs.phone, `media/phone/${pad5(k)}.jpg`)];
+  if (t >= EV.split - 0.05) jobs.push(setImg(imgs.mac, `media/mac/${pad5(m)}.jpg`));
+
+  // split: the phone steps aside, the Mac comes down
+  const u = ioCubic(ramp(t, EV.split, EV.split + 0.55));
+  const ph = { h: lerp(LAY.a.h, LAY.b.h, u), x: lerp(LAY.a.x, LAY.b.x, u), y: lerp(LAY.a.y, LAY.b.y, u) };
+  const pw = ph.h * PHONE_AR, bez = 12 * ph.h / 1290;
+  Object.assign($('phone').style, { left: `${ph.x - bez}px`, top: `${ph.y - bez}px`, width: `${pw + 2 * bez}px`, height: `${ph.h + 2 * bez}px`, borderRadius: `${58 * ph.h / 1290}px` });
+  Object.assign(imgs.phone.style, { left: `${bez}px`, top: `${bez}px`, width: `${pw}px`, height: `${ph.h}px`, borderRadius: `${46 * ph.h / 1290}px` });
+  const mu = oCubic(ramp(t, EV.split + 0.08, EV.split + 0.6));
+  Object.assign($('mac').style, { left: `${MAC.x}px`, top: `${MAC.y - (1 - mu) * 1150}px`, width: `${MAC.w}px`, height: `${MAC.h}px` });
+  op($('mac'), mu);
+  imgs.mac.style.filter = `brightness(${lerp(1, 0.5, ramp(t, EV.fan - 0.1, EV.fan + 0.3)).toFixed(3)})`;
+
+  // hook (on screen from the first frame, no fade-in)
+  const hk = 1 - ramp(t, EV.split - 0.15, EV.split + 0.1);
+  op($('hook1'), hk); op($('hook2'), hk);
+  $('hook1').style.transform = $('hook2').style.transform = `translateY(${(-40 * (1 - hk)).toFixed(1)}px)`;
+  // step pill
+  let si = 0; STEPS.forEach((s, i) => { if (t >= s[0]) si = i; });
+  const pill = $('pill');
+  if (pill.dataset.i !== String(si)) { pill.dataset.i = si; pill.querySelector('.n').textContent = STEPS[si][1]; pill.querySelector('.l').textContent = STEPS[si][2]; }
+  const pop = oBack(ramp(t, STEPS[si][0], STEPS[si][0] + 0.22)), pillOp = 1 - ramp(t, EV.split - 0.05, EV.split + 0.15);
+  const pwid = pill.offsetWidth;
+  pill.style.transform = `translateX(${-pwid / 2}px) scale(${(si === 0 ? 1 : 0.85 + 0.15 * pop).toFixed(3)})`;
+  pill.style.transformOrigin = `${pwid / 2}px 50%`;
+  op(pill, pillOp);
+
+  // tap marks (the emulator's own touch dots are tiny)
+  const k0 = LAY.a.h / 2856;
+  TAPMARKS.forEach(tm => {
+    const a = (t - tm.t + 0.06) / 0.5;            // shows 0.06 s before the touch, gone 0.44 s after
+    if (a < 0 || a > 1) { op(tm.el, 0); return; }
+    tm.el.style.transform = `translate(${(LAY.a.x + tm.dx * k0).toFixed(1)}px, ${(LAY.a.y + tm.dy * k0).toFixed(1)}px)`;
+    op(tm.el, 1);
+    const press = ramp(a, 0, 0.14), fade = (1 - ramp(a, 0.35, 1)) * (1 - ramp(t, EV.split, EV.split + 0.08));
+    const dot = tm.el.children[1], ring = tm.el.children[0];
+    dot.style.transform = `scale(${(1.25 - 0.35 * oCubic(press)).toFixed(3)})`; op(dot, Math.min(press * 3, 1) * fade);
+    const rv = oCubic(ramp(a, 0.12, 1));
+    ring.style.transform = `scale(${(0.9 + 1.3 * rv).toFixed(3)})`; op(ring, a < 0.12 ? 0 : (1 - rv) * 0.9 * (1 - ramp(t, EV.split, EV.split + 0.08)));
+  });
+
+  // right-hand text after the split
+  const s1 = Math.min(oCubic(ramp(t, EV.split + 0.45, EV.split + 0.8)), 1 - ramp(t, EV.delivered - 0.12, EV.delivered + 0.05));
+  op($('side1'), s1); $('side1').style.top = `${1010 + 30 * (1 - s1)}px`;
+  const s2 = oCubic(ramp(t, EV.delivered, EV.delivered + 0.3));
+  op($('side2'), s2); $('side2').style.top = `${985 + 30 * (1 - s2)}px`;
+  [...$('chips').children].forEach((c, i) => { const v = oBack(ramp(t, EV.delivered + 0.25 + i * 0.12, EV.delivered + 0.5 + i * 0.12)); op(c, clamp(v)); c.style.transform = `scale(${(0.6 + 0.4 * v).toFixed(3)})`; });
+
+  // the received photos come out of the Mac
+  const cx = MAC.x + MAC.w / 2, cy = MAC.y + MAC.h * 0.48;
+  CARDS.forEach((c, i) => {
+    const a = ramp(t, EV.fan + i * 0.11, EV.fan + i * 0.11 + 0.45), v = oBack(a);
+    op(c.el, clamp(a * 4));
+    const x = lerp(cx, c.x, v), y = lerp(cy, c.y, v), s = lerp(0.18, 1, v), r = lerp(0, c.r, v);
+    c.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) rotate(${r.toFixed(2)}deg) scale(${s.toFixed(3)})`;
+    c.el.style.left = '0px'; c.el.style.top = '0px';
+  });
+
+  // brand card
+  const e = ramp(t, EV.end - 0.12, EV.end + 0.18);
+  $('world').style.filter = e > 0 ? `blur(${(22 * e).toFixed(1)}px)` : 'none';
+  $('world').style.transform = `scale(${(1 + 0.06 * e).toFixed(4)})`;
+  op($('shade'), 0.78 * e);
+  if (e > 0) { op($('side2'), s2 * (1 - e)); }
+  const items = ['mark', 'word', 'free', 'search', 'tag'];
+  items.forEach((id, i) => {
+    const v = ramp(t, EV.end + 0.02 + i * 0.09, EV.end + 0.42 + i * 0.09);
+    op($(id), oCubic(v));
+    $(id).style.transform = id === 'mark' ? `scale(${(0.5 + 0.5 * oBack(v)).toFixed(3)})` : `translateY(${(36 * (1 - oCubic(v))).toFixed(1)}px)`;
+  });
+  op($('end'), e > 0 ? 1 : 0);
+
+  await Promise.all(jobs);
+}
+window.seek = seek;
+(async () => {
+  await Promise.all([document.fonts.load('850 100px Inter'), document.fonts.load('700 40px Inter'), document.fonts.load('700 120px Sora')]);
+  await document.fonts.ready;
+  await Promise.all([...document.querySelectorAll('.card img')].map(i => i.decode()));
+  await seek(0);
+  window.__ready = true;
+})();
+</script>
+</body></html>

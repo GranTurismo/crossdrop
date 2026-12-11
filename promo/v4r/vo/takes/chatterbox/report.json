@@ -1,0 +1,222 @@
+{
+ "hookA": {
+  "seed": 100,
+  "exaggeration": 0.5,
+  "cfg_weight": 0.5,
+  "stretch": 1.0,
+  "dur": 1.68,
+  "on": 0.04,
+  "off": 1.54,
+  "speech": 1.5,
+  "slot": 1.85,
+  "asr": "Still emailing files to yourself?",
+  "wer": 0.0,
+  "valid_takes": 8,
+  "takes": 8,
+  "words": [
+   {
+    "w": "Still",
+    "s": 0.04,
+    "e": 0.23
+   },
+   {
+    "w": "emailing",
+    "s": 0.23,
+    "e": 0.63
+   },
+   {
+    "w": "files",
+    "s": 0.63,
+    "e": 0.89
+   },
+   {
+    "w": "to",
+    "s": 0.89,
+    "e": 1.07
+   },
+   {
+    "w": "yourself?",
+    "s": 1.07,
+    "e": 1.54
+   }
+  ]
+ },
+ "hookB": {
+  "seed": 104,
+  "exaggeration": 0.7,
+  "cfg_weight": 0.5,
+  "stretch": 1.0,
+  "dur": 1.88,
+  "on": 0.04,
+  "off": 1.74,
+  "speech": 1.7,
+  "slot": 1.7,
+  "asr": "CrossDrop sends them across in seconds.",
+  "wer": 0.0,
+  "valid_takes": 3,
+  "takes": 8,
+  "words": [
+   {
+    "w": "CrossDrop",
+    "s": 0.04,
+    "e": 0.48
+   },
+   {
+    "w": "sends",
+    "s": 0.48,
+    "e": 0.68
+   },
+   {
+    "w": "them",
+    "s": 0.68,
+    "e": 0.82
+   },
+   {
+    "w": "across",
+    "s": 0.82,
+    "e": 1.06
+   },
+   {
+    "w": "in",
+    "s": 1.06,
+    "e": 1.24
+   },
+   {
+    "w": "seconds.",
+    "s": 1.24,
+    "e": 1.74
+   }
+  ]
+ },
+ "send1": {
+  "seed": 107,
+  "exaggeration": 0.6,
+  "cfg_weight": 0.45,
+  "stretch": 1.0,
+  "dur": 1.91,
+  "on": 0.04,
+  "off": 1.77,
+  "speech": 1.73,
+  "slot": 1.8,
+  "asr": "Tap a device, pick your photos,",
+  "wer": 0.0,
+  "valid_takes": 9,
+  "takes": 10,
+  "words": [
+   {
+    "w": "Tap",
+    "s": 0.04,
+    "e": 0.22
+   },
+   {
+    "w": "a",
+    "s": 0.22,
+    "e": 0.32
+   },
+   {
+    "w": "device,",
+    "s": 0.32,
+    "e": 0.6
+   },
+   {
+    "w": "pick",
+    "s": 0.84,
+    "e": 1.08
+   },
+   {
+    "w": "your",
+    "s": 1.08,
+    "e": 1.2
+   },
+   {
+    "w": "photos,",
+    "s": 1.2,
+    "e": 1.77
+   }
+  ]
+ },
+ "done": {
+  "seed": 101,
+  "exaggeration": 0.6,
+  "cfg_weight": 0.45,
+  "stretch": 1.0,
+  "dur": 0.8,
+  "on": 0.04,
+  "off": 0.67,
+  "speech": 0.63,
+  "slot": 0.47,
+  "asr": "And done.",
+  "wer": 0.0,
+  "valid_takes": 9,
+  "takes": 10,
+  "words": [
+   {
+    "w": "And",
+    "s": 0.04,
+    "e": 0.26
+   },
+   {
+    "w": "done.",
+    "s": 0.26,
+    "e": 0.67
+   }
+  ]
+ },
+ "outro2": {
+  "seed": 105,
+  "exaggeration": 0.45,
+  "cfg_weight": 0.6,
+  "stretch": 1.0,
+  "dur": 3.36,
+  "on": 0.04,
+  "off": 3.22,
+  "speech": 3.18,
+  "slot": 3.2,
+  "asr": "Free on Android, iPhone, Mac, Windows, and Linux.",
+  "wer": 0.0,
+  "valid_takes": 9,
+  "takes": 10,
+  "words": [
+   {
+    "w": "Free",
+    "s": 0.04,
+    "e": 0.18
+   },
+   {
+    "w": "on",
+    "s": 0.18,
+    "e": 0.46
+   },
+   {
+    "w": "Android,",
+    "s": 0.46,
+    "e": 0.82
+   },
+   {
+    "w": "iPhone,",
+    "s": 1.08,
+    "e": 1.36
+   },
+   {
+    "w": "Mac,",
+    "s": 1.64,
+    "e": 1.84
+   },
+   {
+    "w": "Windows,",
+    "s": 1.98,
+    "e": 2.24
+   },
+   {
+    "w": "and",
+    "s": 2.54,
+    "e": 2.68
+   },
+   {
+    "w": "Linux.",
+    "s": 2.68,
+    "e": 3.22
+   }
+  ]
+ }
+}

@@ -1,0 +1,127 @@
+{
+ "_doc": "Georgian reel voice-over, placed on the 33.5 s reel timeline (js/timeline.js). `text` is what the captions show; `say` (optional) is what the voice reads when it must differ (brand names written in Georgian letters so the voice pronounces them).",
+ "lines": [
+  {
+   "id": "hook1",
+   "at": 0.3,
+   "end": 2.4,
+   "text": "შენი მოწყობილობები ერთმანეთს ვერ უგებენ."
+  },
+  {
+   "id": "logo1",
+   "at": 3.15,
+   "end": 4.25,
+   "anchor": "კროსდროპი",
+   "text": "გაიცანი — CrossDrop.",
+   "say": "გაიცანი — კროსდროპი."
+  },
+  {
+   "id": "logo2",
+   "at": 4.25,
+   "end": 6.5,
+   "text": "გაუზიარე ყველაფერი — ნებისმიერ მოწყობილობას.",
+   "rate": "+6%"
+  },
+  {
+   "id": "radar1",
+   "at": 6.65,
+   "end": 9.62,
+   "text": "გახსენი და ახლო მოწყობილობები თავისით გამოჩნდება."
+  },
+  {
+   "id": "send1",
+   "at": 9.65,
+   "end": 11.5,
+   "anchor": "შეეხე",
+   "text": "შეეხე, აირჩიე ფოტოები,"
+  },
+  {
+   "id": "send2",
+   "at": 11.55,
+   "end": 15.7,
+   "text": "და ისინი ვაიფაის სრული სიჩქარით გაფრინდება — პირდაპირ, ქლაუდის გარეშე.",
+   "say": "და ისინი ვაიფაის სრული სიჩქარით გაფრინდება — პირდაპირ, ქლაუდის გარეშე."
+  },
+  {
+   "id": "crypto",
+   "at": 16.0,
+   "end": 19.4,
+   "text": "ბოლოდან ბოლომდე დაშიფრული. შუაში არავინ ერევა — ჩვენც კი არა.",
+   "rate": "+5%"
+  },
+  {
+   "id": "any1",
+   "at": 19.6,
+   "end": 21.7,
+   "text": "აპი არ გაქვს? არაუშავს."
+  },
+  {
+   "id": "no2",
+   "at": 23.5,
+   "end": 24.5,
+   "text": "ანგარიშის გარეშე.",
+   "rate": "+10%"
+  },
+  {
+   "id": "no3",
+   "at": 24.5,
+   "end": 25.5,
+   "text": "რეკლამის გარეშე.",
+   "rate": "+10%"
+  },
+  {
+   "id": "no4",
+   "at": 25.5,
+   "end": 26.45,
+   "text": "თვალთვალის გარეშე.",
+   "rate": "+10%"
+  },
+  {
+   "id": "drop",
+   "at": 26.5,
+   "end": 28.2,
+   "text": "უბრალოდ გადაუგდე."
+  },
+  {
+   "id": "outro1",
+   "at": 28.55,
+   "end": 29.4,
+   "text": "CrossDrop.",
+   "say": "კროსდროპი."
+  },
+  {
+   "id": "outro2",
+   "at": 29.4,
+   "end": 32.6,
+   "text": "უფასოა Android-ზე, iPhone-ზე, Mac-ზე და Windows-ზე.",
+   "say": "უფასოა ანდროიდზე, აიფონზე, მაკზე და ვინდოუსზე."
+  }
+ ],
+ "groups": [
+  [
+   "hook1",
+   "logo1",
+   "logo2"
+  ],
+  [
+   "radar1",
+   "send1",
+   "send2"
+  ],
+  [
+   "crypto",
+   "any1"
+  ],
+  [
+   "no2",
+   "no3",
+   "no4",
+   "drop"
+  ],
+  [
+   "outro1",
+   "outro2"
+  ]
+ ],
+ "_groups_doc": "For --grouped synthesis (free API tiers allow only ~10 requests/day): lines voiced together in one request, then split at the silences closest to their proportional position."
+}

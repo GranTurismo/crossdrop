@@ -1,0 +1,38 @@
+{
+ "_doc": "New lines voiced for the v4 reel: the hook, the send step ending on 'done' (the v3 take ended on a comma, mid-sentence) and the platforms line with Linux. Every other line reuses the v3 reel's Chatterbox takes (vo/vo-v3r.js); vo/place_cut.mjs puts all of them on the cut timeline.",
+ "lines": [
+  {
+   "id": "hookA",
+   "at": 0.1,
+   "end": 1.95,
+   "text": "Still emailing files to yourself?"
+  },
+  {
+   "id": "hookB",
+   "at": 2.1,
+   "end": 3.8,
+   "anchor": "CrossDrop",
+   "text": "CrossDrop sends them across in seconds."
+  },
+  {
+   "id": "send1",
+   "at": 7.15,
+   "end": 8.95,
+   "anchor": "Tap",
+   "text": "Tap a device, pick your photos."
+  },
+  {
+   "id": "done",
+   "at": 10.0,
+   "end": 10.47,
+   "anchor": "done",
+   "text": "And done."
+  },
+  {
+   "id": "outro2",
+   "at": 17.8,
+   "end": 21.0,
+   "text": "Free on Android, iPhone, Mac, Windows, and Linux."
+  }
+ ]
+}

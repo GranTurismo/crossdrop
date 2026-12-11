@@ -343,7 +343,9 @@ Same `:desktop` module again; `Platform.LINUX` (an unknown OS stays `OTHER`, dev
   then false and closing the window quits (the existing fail-safe) rather than hiding where it can't be reopened.
 - **Packaging**: `.deb`, `.rpm` and a portable `.tar.gz` of the app image, built by `.github/workflows/desktop-linux.yml` on
   Ubuntu (see `desktop/RELEASE.md`); the workflow installs the `.deb` and starts the installed app under Xvfb. `release.yml`
-  attaches them to the GitHub release (x86-64 only). `linux { packageName = "crossdrop" }`: Debian names must be lowercase.
+  attaches them to the GitHub release (x86-64 only); `apt-repo.yml` then publishes the `.deb` into a signed apt repository on
+  GitHub Pages (`tools/release/build_apt_repo.sh`, verified by `apt_verify.sh`; key, setup and which distros it covers: `desktop/RELEASE.md`).
+  `linux { packageName = "crossdrop" }`: Debian names must be lowercase.
   jpackage's `.rpm` has no dependencies, so `packageRpmWithDeps` (build.gradle.kts) rebuilds it from the app image with the
   X11/GL/font libraries as soname `Requires`; `tools/release/linux_smoke.sh` (Ubuntu, .deb) and `linux_smoke_rpm.sh` (clean Fedora)
   install the package and start the app. A bare container needs the freedesktop menu folders before the `.deb` installs

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>v7 screen textures (what the 3D phone and laptop display)</title>
+<style>
+html, body { margin: 0; background: #000; }
+#phone { position: relative; width: 1080px; height: 2410px; overflow: hidden; background: #000; }
+#phone img { position: absolute; left: 0; top: 0; width: 1080px; height: 2410px; }
+.tap { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.tap .dot { position: absolute; width: 150px; height: 150px; margin: -75px; border-radius: 50%; background: rgba(255,255,255,.55); box-shadow: 0 0 0 5px rgba(255,255,255,.9), 0 8px 28px rgba(0,0,0,.45); }
+.tap .ring { position: absolute; width: 150px; height: 150px; margin: -75px; border-radius: 50%; box-shadow: 0 0 0 7px rgba(92,242,192,.95); }
+/* laptop display: a plain wallpaper with the app window on it (no fake system chrome) */
+#mac { position: relative; width: 1608px; height: 1080px; overflow: hidden;
+  background:
+    radial-gradient(900px 700px at 12% 8%, #ff9d6c 0%, rgba(255,157,108,0) 62%),
+    radial-gradient(1000px 800px at 92% 96%, #3b6bff 0%, rgba(59,107,255,0) 60%),
+    radial-gradient(900px 700px at 85% 5%, #c35cff 0%, rgba(195,92,255,0) 60%),
+    linear-gradient(135deg, #f0607a, #5b3fd6); }
+#win { position: absolute; left: 114px; top: 30px; width: 1380px; height: 971px; border-radius: 16px; overflow: hidden;
+  box-shadow: 0 0 0 1.5px rgba(255,255,255,.14), 0 34px 90px rgba(0,0,0,.55), 0 8px 24px rgba(0,0,0,.35); background: #06080C; }
+#win img { display: block; width: 100%; height: 100%; }
+</style></head>
+<body>
+<div id="phone"><img id="phoneImg"><div id="taps"></div></div>
+<div id="mac"><div id="win"><img id="macImg"></div></div>
+<script src="js/timeline.js"></script>
+<script>
+'use strict';
+const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+const ramp = (t, t0, t1) => clamp((t - t0) / (t1 - t0));
+const oCubic = u => 1 - (1 - u) ** 3;
+const $ = id => document.getElementById(id);
+const pad5 = n => String(n).padStart(5, '0');
+const which = new URLSearchParams(location.search).get('which') || 'phone';
+$(which === 'phone' ? 'mac' : 'phone').style.display = 'none';
+
+const K = 1080 / 1280;   // tap coordinates are in 1280x2856 device pixels
+const TAPMARKS = [[EV.tapMac, TAPS.mac], [EV.tapPhotos, TAPS.photos], ...EV.picks.map((t, i) => [t, TAPS.picks[i]]), [EV.tapDone, TAPS.done]]
+  .map(([t, [dx, dy]]) => { const d = document.createElement('div'); d.className = 'tap'; d.innerHTML = '<div class="ring"></div><div class="dot"></div>'; $('taps').appendChild(d); return { t, dx, dy, el: d }; });
+function op(el, v) { el.style.opacity = v.toFixed(3); el.style.visibility = v <= 0.001 ? 'hidden' : 'visible'; }
+async function setImg(el, src) {
+  if (el.dataset.src === src) return;
+  el.dataset.src = src; el.src = src;
+  try { await el.decode(); } catch (e) { console.error('decode ' + src); }
+}
+
+async function seek(t) {
+  const P = recTime(t), seg = segOf(t);
+  if (which === 'phone') {
+    const k = clamp(Math.round((P - PHONE0) * 60), 0, PHONE_N - 1);
+    await setImg($('phoneImg'), `media/phoneHD/${pad5(k)}.jpg`);
+    TAPMARKS.forEach(tm => {
+      const a = (t - tm.t + 0.06) / 0.5;            // shows 0.06 s before the touch, gone 0.44 s after
+      if (a < 0 || a > 1) { op(tm.el, 0); return; }
+      tm.el.style.transform = `translate(${(tm.dx * K).toFixed(1)}px, ${(tm.dy * K).toFixed(1)}px)`;
+      op(tm.el, 1);
+      const press = ramp(a, 0, 0.14), fade = 1 - ramp(a, 0.35, 1);
+      const dot = tm.el.children[1], ring = tm.el.children[0];
+      dot.style.transform = `scale(${(1.25 - 0.35 * oCubic(press)).toFixed(3)})`; op(dot, Math.min(press * 3, 1) * fade);
+      const rv = oCubic(ramp(a, 0.12, 1));
+      ring.style.transform = `scale(${(0.9 + 1.3 * rv).toFixed(3)})`; op(ring, a < 0.12 ? 0 : (1 - rv) * 0.9);
+    });
+  } else {
+    // while the phone is being used the Mac just sits on its radar (idle take, real time); from "Done" on, the synced take
+    let src;
+    if (seg === 'tap' || seg === 'pick') src = `media/macIdle/${pad5(clamp(Math.round((t - 2.9) * 60), 0, MACIDLE_N - 1))}.jpg`;
+    else src = `media/mac/${pad5(clamp(Math.round((P - MAC0) * 60), 0, MAC_N - 1))}.jpg`;
+    await setImg($('macImg'), src);
+  }
+}
+window.seek = seek;
+(async () => { await seek(0); window.__ready = true; })();
+</script>
+</body></html>
