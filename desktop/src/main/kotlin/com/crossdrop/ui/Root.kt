@@ -1,5 +1,9 @@
 package com.crossdrop.ui
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
@@ -486,7 +490,13 @@ private fun SideNav(
                     }
                 }
                 Spacer(Modifier.height(4.dp))
-                Text(t.label, color = fg, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                // The rail is 70 dp inside: a long word ("Transferências", "პარამეტრები") steps down in size instead of being cut.
+                BasicText(
+                    t.label, Modifier.padding(horizontal = 3.dp),
+                    style = TextStyle(color = fg, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center),
+                    maxLines = 1, softWrap = false,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 7.5.sp, maxFontSize = 11.sp, stepSize = 0.5.sp),
+                )
             }
         }
         Spacer(Modifier.weight(1f).fillMaxWidth())

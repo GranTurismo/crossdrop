@@ -221,12 +221,13 @@ extension TransferEngine {
             // The human here may take a while; the asking side waits `pairWait`.
             socket.setTimeout(ControlChannel.pairWait + 5)
             let accepted = handler.pairRequested(name: peerName, sas: keys.sas, purpose: request.purpose)
-            try io.write(.pair, PairReply(accepted: accepted).encodeBytes())
+            // Save our half before saying yes: the asker checks the pairing (PAIR_CHECK) the moment it has its answer.
             if accepted {
                 handler.paired(pairId: request.pairId, name: peerName,
                                key: SessionCrypto.pairKey(shared: keys.shared, binding: keys.binding, pairId: request.pairId),
                                purpose: request.purpose)
             }
+            try io.write(.pair, PairReply(accepted: accepted).encodeBytes())
         case .pairCheck:
             let check = try payload.decodeJSON(PairCheck.self)
             guard let nonceData = Data(base64Encoded: check.nonce),

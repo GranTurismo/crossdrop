@@ -3,6 +3,7 @@ package com.crossdrop.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -13,6 +14,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.asPaddingValues
@@ -26,12 +28,14 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -53,6 +57,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -725,7 +733,12 @@ private fun <T : Any> Overlay(value: T?, fade: Boolean = false, content: @Compos
     }
 }
 
-/** The design's floating glass pill: the active tab expands into an accent capsule with its label. */
+/**
+ * The design's floating glass pill: the active tab expands into an accent capsule with its label.
+ *
+ * The capsule is as wide as its label needs (measured), and the idle tabs share what is left: with four equal
+ * quarters a longer word ("Configurações", "პარამეტრები", "Transferências") was cut off on a phone.
+ */
 @Composable
 private fun FloatingNav(
     tab: Tab,
@@ -735,45 +748,66 @@ private fun FloatingNav(
     modifier: Modifier = Modifier,
 ) {
     val shape = RoundedCornerShape(33.dp)
-    Row(
+    val labelStyle = LocalTextStyle.current.merge(TextStyle(fontSize = 13.sp, fontWeight = FontWeight.SemiBold))
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    BoxWithConstraints(
         modifier.widthIn(max = 440.dp).fillMaxWidth().height(66.dp)
             .dropShadow(shape, Shadow(30.dp, Color.Black.copy(alpha = 0.55f), offset = DpOffset(0.dp, 10.dp)))
             .clip(shape)
             .background(InkNav)
             .border(1.dp, Hairline, shape)
             .padding(7.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Tab.entries.forEach { t ->
-            val selected = t == tab
-            val bg by animateColorAsState(if (selected) Accent else Color.Transparent, label = "tabBg")
-            val badge = when {
-                t == Tab.INBOX && inboxCount > 0 -> "$inboxCount"
-                t == Tab.TRANSFERS && transferLive -> ""
-                else -> null
-            }
-            Box(
-                Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(26.dp)).background(bg)
-                    .selectable(selected = selected, role = Role.Tab, onClick = { onSelect(t) })
-                    .semantics {
-                        contentDescription = when {
-                            t == Tab.INBOX && inboxCount > 0 -> trPlural(inboxCount, "{0}, 1 file", "{0}, {n} files", t.label)
-                            t == Tab.TRANSFERS && transferLive -> tr("{0}, transfer in progress", t.label)
-                            else -> t.label
+        val tabs = Tab.entries
+        val gap = 4.dp
+        val room = maxWidth - gap * (tabs.size - 1)
+        val label = tab.label
+        val labelWidth = with(density) { measurer.measure(label, labelStyle, maxLines = 1, softWrap = false).size.width.toDp() }
+        // icon 20 + 6 between + 12 on each side + 4 to spare; never less than a fair share, never squeezing an idle icon
+        // below 44. Whole pixels, the capsule rounded up and the idle tabs down: a row a pixel too wide squeezes its last
+        // tab, and its label then ends in "…".
+        val selectedWidth = with(density) {
+            (labelWidth + 20.dp + 6.dp + 24.dp + 4.dp)
+                .coerceAtLeast(room / tabs.size)
+                .coerceAtMost(room - 44.dp * (tabs.size - 1))
+                .toPx().let { kotlin.math.ceil(it) }.toDp()
+        }
+        val idleWidth = with(density) { ((room - selectedWidth) / (tabs.size - 1)).toPx().let { kotlin.math.floor(it) }.toDp() }
+        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(gap)) {
+            tabs.forEach { t ->
+                val selected = t == tab
+                val width by animateDpAsState(if (selected) selectedWidth else idleWidth, label = "tabWidth")
+                val bg by animateColorAsState(if (selected) Accent else Color.Transparent, label = "tabBg")
+                val badge = when {
+                    t == Tab.INBOX && inboxCount > 0 -> "$inboxCount"
+                    t == Tab.TRANSFERS && transferLive -> ""
+                    else -> null
+                }
+                Box(
+                    Modifier.width(width).fillMaxHeight().clip(RoundedCornerShape(26.dp)).background(bg)
+                        .selectable(selected = selected, role = Role.Tab, onClick = { onSelect(t) })
+                        .semantics {
+                            contentDescription = when {
+                                t == Tab.INBOX && inboxCount > 0 -> trPlural(inboxCount, "{0}, 1 file", "{0}, {n} files", t.label)
+                                t == Tab.TRANSFERS && transferLive -> tr("{0}, transfer in progress", t.label)
+                                else -> t.label
+                            }
+                        },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(horizontal = 12.dp)) {
+                        Box {
+                            CdIcon(tabIcon(t), if (selected) OnAccent else NavIdle, size = if (selected) 20.dp else 22.dp)
+                            if (badge != null && !selected) NavBadge(badge, Modifier.align(Alignment.TopEnd).offset(x = 7.dp, y = (-5).dp))
                         }
-                    },
-                contentAlignment = Alignment.Center,
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box {
-                        CdIcon(tabIcon(t), if (selected) OnAccent else NavIdle, size = if (selected) 20.dp else 22.dp)
-                        if (badge != null && !selected) NavBadge(badge, Modifier.align(Alignment.TopEnd).offset(x = 7.dp, y = (-5).dp))
-                    }
-                    AnimatedVisibility(selected, enter = expandHorizontally() + fadeIn(), exit = shrinkHorizontally() + fadeOut()) {
-                        Text(
-                            t.label, color = OnAccent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                            maxLines = 1, modifier = Modifier.padding(start = 6.dp),
-                        )
+                        AnimatedVisibility(selected, enter = expandHorizontally() + fadeIn(), exit = shrinkHorizontally() + fadeOut()) {
+                            Text(
+                                t.label, color = OnAccent, style = labelStyle,
+                                maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(start = 6.dp),
+                            )
+                        }
                     }
                 }
             }

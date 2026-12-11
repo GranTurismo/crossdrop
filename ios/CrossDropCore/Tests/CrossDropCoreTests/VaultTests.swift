@@ -228,7 +228,8 @@ final class VaultServerTests: XCTestCase {
         XCTAssertEqual(try http(p, "PUT", "/ghost/f.txt", body: [1]).code, 409)
         XCTAssertEqual(try http(p, "MKCOL", "/fresh").code, 201)
         XCTAssertEqual(try http(p, "MKCOL", "/fresh").code, 405)
-        XCTAssertEqual(try http(p, "MOVE", "/new.txt", ["Destination": "http://h:9/fresh/moved%20x.txt"]).code, 201)
+        XCTAssertEqual(try http(p, "MOVE", "/new.txt", ["Destination": "http://h:9/fresh/moved%20x.txt"]).code, 502)   // another server
+        XCTAssertEqual(try http(p, "MOVE", "/new.txt", ["Destination": "http://x/fresh/moved%20x.txt"]).code, 201)
         XCTAssertEqual(try http(p, "GET", "/fresh/moved%20x.txt").body, Array("v2".utf8))
         XCTAssertEqual(try http(p, "COPY", "/fresh/moved%20x.txt", ["Destination": "/c.txt", "Overwrite": "F"]).code, 201)
         XCTAssertEqual(try http(p, "COPY", "/fresh/moved%20x.txt", ["Destination": "/c.txt", "Overwrite": "F"]).code, 412)

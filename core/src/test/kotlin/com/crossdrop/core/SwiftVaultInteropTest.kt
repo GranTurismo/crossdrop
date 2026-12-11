@@ -420,7 +420,8 @@ class SwiftVaultInteropTest {
         assertArrayEquals("v2".toByteArray(), dav("GET", "/fresh/moved.txt").body)
         dav("PUT", "/blocker.txt", body = "b".toByteArray())
         assertEquals(412, dav("MOVE", "/fresh/moved.txt", mapOf("Destination" to "/blocker.txt", "Overwrite" to "F")).code)
-        assertEquals(201, dav("COPY", "/fresh/moved.txt", mapOf("Destination" to "http://host:1/copy.txt")).code)
+        assertEquals(201, dav("COPY", "/fresh/moved.txt", mapOf("Destination" to "http://x/copy.txt")).code)
+        assertEquals(502, dav("COPY", "/fresh/moved.txt", mapOf("Destination" to "http://host:1/elsewhere.txt")).code)   // another server
         assertArrayEquals("v2".toByteArray(), dav("GET", "/copy.txt").body)
         assertArrayEquals("v2".toByteArray(), dav("GET", "/fresh/moved.txt").body)
         assertEquals(204, dav("DELETE", "/copy.txt").code)

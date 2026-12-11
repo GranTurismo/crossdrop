@@ -83,6 +83,54 @@ class ClipboardSyncTest {
         return made.id
     }
 
+    private suspend fun listening(vararg ds: Device) =
+        await("listeners") { if (ds.all { it.node.server.port != 0 }) Unit else null }
+
+    private suspend fun bothHere(a: Device, b: Device, id: String, what: String) {
+        await(what, ms = 10_000) { if (id in a.presence.present.value && id in b.presence.present.value) Unit else null }
+    }
+
+    /**
+     * Found in testing 2026-12-11: two devices paired while already on each other's radar, and one kept showing the other as
+     * "Not here". Each side checks the other the moment its pairings change, and the other side may not have saved its half
+     * yet; that early "no" used to be kept for as long as the radar entry lived.
+     */
+    @Test fun devicesPairedWhileAlreadyOnEachOthersRadarBothShowAsHere() = runBlocking {
+        repeat(3) { round ->
+            val a = device("MacR$round"); val b = device("PhoneR$round")
+            try {
+                listening(a, b)
+                a.sees(b); b.sees(a)
+                delay(200)
+                val made = pair(a, b)
+                bothHere(a, b, made.id, "recognised both ways (round $round)")
+            } finally { a.close(); b.close() }
+        }
+    }
+
+    /** The same race made certain: the asking device saves its half a second late, after the other one has already asked. */
+    @Test fun aDeviceThatSavesItsHalfLateIsStillRecognised() = runBlocking {
+        val a = device("MacLate"); val b = device("PhoneLate")
+        try {
+            listening(a, b)
+            a.sees(b); b.sees(a)
+            val id = PairingStore.newId()
+            val answer = launch(Dispatchers.Default) {
+                val prompt = await("pair prompt") { b.node.coordinator.hub.pairPrompt.value }
+                b.node.coordinator.hub.respondToPair(prompt, true)
+            }
+            val (key, name) = a.node.engine.control(b.node.endpoint) {
+                pair(id, purpose = com.crossdrop.core.protocol.PairPurpose.DEVICES)?.let { it to peerName }
+            }!!
+            answer.join()
+            await("the other side asked and heard no") { if (b.pairs.devices.value.isNotEmpty()) Unit else null }
+            delay(1_000)
+            assertTrue("not recognised before saving", b.presence.present.value.isEmpty())
+            a.pairs.add(id, name, key, accept = true, backup = false)
+            bothHere(a, b, id, "recognised both ways after a late save")
+        } finally { a.close(); b.close() }
+    }
+
     @Test fun aCopyLandsOnTheOtherDeviceAndIsNotSentBack() = runBlocking {
         val a = device("Mac1"); val b = device("Phone1")
         try {

@@ -29,8 +29,8 @@ android {
         applicationId = "com.crossdrop"
         minSdk = 29
         targetSdk = 36
-        versionCode = 20
-        versionName = "0.14.0"
+        versionCode = 21
+        versionName = "0.14.1"
     }
 
     buildFeatures {

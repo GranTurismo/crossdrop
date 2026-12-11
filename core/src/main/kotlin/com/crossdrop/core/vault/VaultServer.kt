@@ -141,8 +141,11 @@ class VaultServer(
         }
     }
 
+    /** One brake for both PIN surfaces on this port (browser/WebDAV and the native session). */
+    private val throttle = PinThrottle()
+
     private val http by lazy {
-        VaultHttp(fs, writable, pin, deviceName) { bytesOut.addAndGet(it) }
+        VaultHttp(fs, writable, pin, deviceName, throttle) { bytesOut.addAndGet(it) }
     }
 
     // --------------------------------------------------- native session --
@@ -168,6 +171,17 @@ class VaultServer(
         io.writeCipher = RecordCipher(keys.sendKey)
 
         if (pin != null) {
+            val ip = (socket.remoteSocketAddress as? java.net.InetSocketAddress)?.address?.hostAddress ?: "?"
+            // Locked out (this client, or the whole PIN surface)? Say so and hang up without spending
+            // any more effort on it. Before this the native session had no lockout at all: parallel
+            // connections could try the 10,000 four-digit codes in a few minutes.
+            try { throttle.checkLocked(ip) } catch (e: VaultError) {
+                runCatching { io.write(FrameType.VAULT_ERR, encodeMsg(VaultErr(e.code, e.message ?: ""))) }
+                // Take the client's VAULT_AUTH off the wire first: closing with it unread resets the connection, and the
+                // client could then see "connection reset" instead of the answer.
+                runCatching { socket.soTimeout = 2_000; io.read() }
+                return hello.deviceName
+            }
             socket.soTimeout = AUTH_TIMEOUT_MS
             val (at, ap) = io.read()
             val ok = at == FrameType.VAULT_AUTH &&
@@ -177,6 +191,7 @@ class VaultServer(
                         SessionCrypto.vaultAuthToken(keys.shared, pin))
                 } == true
             socket.soTimeout = IDLE_TIMEOUT_MS
+            runCatching { throttle.record(ip, ok) }
             if (!ok) {
                 // Slow down PIN guessing, then drop without a word.
                 runCatching { Thread.sleep(300) }
