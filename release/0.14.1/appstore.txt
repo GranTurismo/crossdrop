@@ -1,0 +1,1 @@
+A device you just added under My devices no longer shows "Not here" while it is right next to you. The Wireless Drive refuses moves and copies aimed at another server. Longer tab names (for example in Georgian or Portuguese) are no longer cut off.

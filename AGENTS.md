@@ -25,7 +25,8 @@ installed size, ambient "Sonar" UX (radar, glass, one mint accent).
 ## App structure
 
 Four tabs behind a floating glass pill nav (`FloatingNav` in `ui/Root.kt`; the
-active tab expands into an accent capsule): **Radar** (discovery + tap-to-send
+active tab expands into an accent capsule as wide as its measured label, the idle tabs share the rest, so long
+translations aren't cut; the desktop rail steps its labels down in size instead, iOS sizes the capsule to fit): **Radar** (discovery + tap-to-send
 sheet + "Send to anyone" card + drive rows), **Transfers** (live session card +
 persisted history via `storage/HistoryStore`, grouped Today/Earlier),
 **Inbox** (storage breakdown, type filters, received files), **Settings**
@@ -175,6 +176,14 @@ Auth: when a 4-digit PIN is set, DAV methods + direct GETs accept HTTP
 page shows PIN prompt). `/api/info` stays ungated so the page learns `pin` is
 required. The AEAD vault session keeps its own `VAULT_AUTH` = HKDF(ECDH
 secret, salt=PIN). Write verbs 403 when `writable=false` — read-only default.
+
+Guessing: one `PinThrottle` per drive is shared by both surfaces (HTTP/Digest and the AEAD session): 5 misses lock
+that client for a minute (IPv6 keyed by /64), 60 misses from anyone within a minute lock everyone for a minute; a
+locked native client gets `VAULT_ERR` 429. (Until 0.14.1 the Kotlin AEAD session had no lockout, only a 300 ms
+sleep, so the PIN fell in about 3 minutes; Swift had it already.) Browser guard (`guardBrowserOrigin`, same rule in
+Kotlin and Swift): a `Host` that is a public DNS name is refused (DNS rebinding), and a write with an `Origin` other
+than the drive's own address is refused (a plain cross-site `<form>` POST needs no preflight). WebDAV clients send
+no `Origin`. A MOVE/COPY `Destination` on another host gets 502. Tests: `VaultGuardTest`.
 
 `VaultFs` is an interface (jail contract: NFC, strip `/`, reject `\0`/`..`,
 containment, `.staging/` uploads commit after BLAKE3). `FileVaultFs` = the
@@ -930,7 +939,10 @@ Quick "is this one of mine?" checks pass `engine.control(..., readTimeoutMs = 30
 
 `PairedPresence` (shared net file): every radar device is asked **once** whether it holds one of our pairings
 (`pairCheck`, proven both ways, nothing linkable to strangers) and the verdict lives as long as its radar entry; no
-pairings → no work. `present: pairId → Peer` is what auto-resume and the outbox use, and what the UI shows as "Here now / Not here".
+pairings → no work. A "no" doesn't live forever: within 30 s of our pairings changing it is asked again after 2 s
+(right after pairing, the other side may not have saved its half yet: it saves once the pairing connection ends; this
+left a just-added device "Not here" until 0.14.1), and any "no" expires after 2 minutes. The listener saves its half
+before it sends the PAIR reply. Swift `PairedPresence.swift` follows the same rules. `present: pairId → Peer` is what auto-resume and the outbox use, and what the UI shows as "Here now / Not here".
 
 `Outbox` (shared; `outbox.json`, app-private) holds things picked for one of **My devices that isn't here**; `OutboxRunner` sends
 an entry when that device appears **and proves the pairing** (`PairedPresence`, then `SendOptions.pairKey` makes the engine
@@ -1122,8 +1134,9 @@ Debug-only hooks (`com.crossdrop.debug` builds):
 - `-e dev_send host:port` fires the self-transfer at that endpoint; plain
   `host` (e.g. `127.0.0.1`) loops back to the app's own listener. Loopback
   sends auto-accept their own offer sheet (debug-only `autoAcceptOnce`).
-  Sending the same self-test twice exercises the v2 delta path — the second
-  run shows "Δ … already local" and ships ~0 bytes.
+  A second identical self-test is a full transfer again on Android (received files are published to
+  `Download/CrossDrop` and are no longer a local baseline, see "Where received files go"); the delta path
+  is exercised by `:core`/`:desktop` tests and desktop/iOS receivers.
 - `-e dev_share 1` starts a QR share of a generated 4 MiB file; logcat prints
   the full URL. On emulators use `adb forward tcp:<port> tcp:<port>` then curl.
 - `-e dev_vault rw|ro|pin` hosts a seeded vault (`files/vault` with docs/,
@@ -1151,8 +1164,7 @@ Debug-only hooks (`com.crossdrop.debug` builds):
   or a small curve25519 impl to approach the <15 MB target.
 - Radar angle is hash-stable; compass-heading alignment not wired yet.
 - Vault: two-device NSD discovery unverified (emulator multicast); explorer
-  upload path exercised only via core tests + HTTP; vault PIN has no retry
-  rate-limit.
+  upload path exercised only via core tests + HTTP.
 - Stream-play during *transfers* (not vaults), acoustic handshake, multipath,
   Wi-Fi Direct: not built.
 - BLE sightings can't be tested on emulators — need two physical devices.

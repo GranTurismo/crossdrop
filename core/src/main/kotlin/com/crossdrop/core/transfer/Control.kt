@@ -214,8 +214,9 @@ internal suspend fun serveControl(
             if (!ControlChannel.PAIR_ID.matches(pairId)) throw ProtocolException("bad pair id")
             socket.soTimeout = ControlChannel.PAIR_WAIT_MS + 5_000
             val accepted = runCatching { handler.pairRequested(peerName, keys.sas, request.purpose) }.getOrDefault(false)
-            io.write(FrameType.PAIR, PairReply(accepted).encode())
+            // Save our half before saying yes: the asker checks the pairing (PAIR_CHECK) the moment it has its answer.
             if (accepted) handler.paired(pairId, peerName, SessionCrypto.pairKey(keys.shared, keys.binding, pairId), request.purpose)
+            io.write(FrameType.PAIR, PairReply(accepted).encode())
         }
         FrameType.PAIR_CHECK -> {
             val check = payload.decode<PairCheck>()

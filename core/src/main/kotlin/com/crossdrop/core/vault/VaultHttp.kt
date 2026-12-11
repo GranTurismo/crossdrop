@@ -41,6 +41,8 @@ internal class VaultHttp(
     private val writable: Boolean,
     private val pin: String?,
     private val deviceName: () -> String,
+    /** Shared with the native session on the same port, so guesses on either surface count together. */
+    private val throttle: PinThrottle = PinThrottle(),
     private val onBytesServed: (Long) -> Unit = {},
 ) {
     private val page: ByteArray by lazy {
@@ -64,6 +66,7 @@ internal class VaultHttp(
             val query = if (q >= 0) rawTarget.substring(q + 1) else ""
             val params = parseQuery(query)
 
+            guardBrowserOrigin(method, headers)
             when {
                 method == "OPTIONS" -> respondOptions(out)
                 method == "GET" && (rawPath == "/" || rawPath == "/index.html") ->
@@ -121,7 +124,7 @@ internal class VaultHttp(
                 }
                 method == "MOVE" || method == "COPY" -> {
                     requireWritable(headers, params, method)
-                    val dst = headers["destination"]?.let(::destPath)
+                    val dst = headers["destination"]?.let { destPath(it, headers["host"]) }
                         ?: throw VaultError(400, "missing Destination")
                     val overwrite = headers["overwrite"]?.uppercase() != "F"
                     val src = urlDecode(rawPath)
@@ -196,20 +199,26 @@ internal class VaultHttp(
         get() = peerIpLocal.get() ?: "?"
         set(v) = peerIpLocal.set(v)
 
-    private class Strikes(var count: Int = 0, var lockedUntil: Long = 0)
-    private val strikes = java.util.concurrent.ConcurrentHashMap<String, Strikes>()
+    /** Records a credential check against the drive's shared [PinThrottle] (429 while locked). */
+    private fun recordAttempt(ok: Boolean): Boolean = throttle.record(peerIp, ok)
 
-    /** Records a credential check: lockout after repeated misses from one IP. */
-    private fun recordAttempt(ok: Boolean): Boolean {
-        val st = strikes.getOrPut(peerIp) { Strikes() }
-        synchronized(st) {
-            val now = System.currentTimeMillis()
-            if (now < st.lockedUntil) throw VaultError(429, "too many attempts — wait a minute")
-            if (ok) { st.count = 0; return true }
-            if (++st.count >= MAX_PIN_STRIKES) {
-                st.count = 0; st.lockedUntil = now + PIN_LOCKOUT_MS
-            }
-            return false
+    // ------------------------------------------------- browser-origin guard --
+
+    /**
+     * DNS-rebinding and cross-site guard, the same rule as the Swift twin: the `Host` must be an address
+     * or a local name (a rebinding page arrives with its own public name), and a state-changing request
+     * that carries an `Origin` must come from this drive's own page. A plain `<form>` POST from any web
+     * page needs no preflight, so without this a writable drive with no passcode took uploads from any
+     * site open in a browser on the same network. WebDAV clients (Finder, Explorer) send no `Origin`.
+     */
+    private fun guardBrowserOrigin(method: String, headers: Map<String, String>) {
+        val host = headers["host"]
+        if (host != null && !hostAllowed(host)) throw VaultError(403, "unexpected Host header")
+        val origin = headers["origin"] ?: return
+        if (method in SAFE_METHODS) return
+        val auth = originAuthority(origin)
+        if (host == null || auth == null || !auth.equals(host.trim(), ignoreCase = true)) {
+            throw VaultError(403, "cross-site request refused")
         }
     }
 
@@ -384,14 +393,22 @@ internal class VaultHttp(
     }
 
     /** `Destination:` may be an absolute URL or a bare path — take the path part. */
-    private fun destPath(h: String): String {
+    /** The path a MOVE/COPY `Destination` names; one on another server is refused (RFC 4918: 502). */
+    private fun destPath(h: String, host: String?): String {
         var p = h.trim()
         val scheme = p.indexOf("://")
         if (scheme >= 0) {
             val slash = p.indexOf('/', scheme + 3)
+            val authority = if (slash >= 0) p.substring(scheme + 3, slash) else p.substring(scheme + 3)
+            if (host != null && !sameAuthority(authority, host)) throw VaultError(502, "destination is on another server")
             p = if (slash >= 0) p.substring(slash) else "/"
         }
         return urlDecode(p.substringBefore('?'))
+    }
+
+    private fun sameAuthority(a: String, b: String): Boolean {
+        fun norm(x: String) = x.trim().lowercase().removeSuffix(":80")
+        return norm(a) == norm(b)
     }
 
     /** Finder/Explorer PUTs carry `Expect: 100-continue` — answer it so the body flows. */
@@ -442,8 +459,7 @@ internal class VaultHttp(
     }
 
     private fun attrJson(path: String): String = buildString {
-        val e = fs.stat(path)
-        append('{'); appendEntry(e); append('}')
+        appendEntry(fs.stat(path))   // appendEntry writes the braces itself
     }
 
     private fun StringBuilder.appendEntry(e: VaultFs.Entry) {
@@ -769,7 +785,7 @@ internal class VaultHttp(
         404 -> "Not Found"; 405 -> "Method Not Allowed"; 409 -> "Conflict"
         411 -> "Length Required"; 412 -> "Precondition Failed"
         413 -> "Payload Too Large"; 429 -> "Too Many Requests"; 416 -> "Range Not Satisfiable"
-        500 -> "Internal Server Error"; else -> "?"
+        500 -> "Internal Server Error"; 502 -> "Bad Gateway"; else -> "?"
     }
 
     private fun sanitizeHeader(v: String) = v.replace("\r", "").replace("\n", "")
@@ -820,8 +836,29 @@ internal class VaultHttp(
         /** After an error answer: how long and how much of the client's unread request is swallowed before closing. */
         private const val LINGER_MS = 1_000
         private const val LINGER_MAX_BYTES = 256 * 1024
-        private const val MAX_PIN_STRIKES = 5
-        private const val PIN_LOCKOUT_MS = 60_000L
+        private val SAFE_METHODS = setOf("GET", "HEAD", "OPTIONS", "PROPFIND")
+
+        /** Is this `Host` header an address or a local name (never a public DNS name)? */
+        internal fun hostAllowed(header: String): Boolean {
+            var h = header.trim().lowercase()
+            if (h.startsWith("[")) return h.contains(']')                    // IPv6 literal
+            val colon = h.lastIndexOf(':')
+            if (colon >= 0) h = h.substring(0, colon)                       // strip :port
+            h = h.removeSuffix(".")
+            if (h.isEmpty()) return false
+            val parts = h.split('.')
+            if (parts.size == 4 && parts.all { it.isNotEmpty() && it.all(Char::isDigit) }) return true   // IPv4
+            if ('.' !in h) return true                                      // single label (hostname)
+            return h == "localhost" || h.endsWith(".local") || h.endsWith(".lan") ||
+                h.endsWith(".localdomain") || h.endsWith(".home.arpa")
+        }
+
+        /** `scheme://authority/...` → authority; null for "null" or anything malformed. */
+        internal fun originAuthority(origin: String): String? {
+            val i = origin.indexOf("://")
+            if (i < 0) return null
+            return origin.substring(i + 3).substringBefore('/').ifEmpty { null }
+        }
         private const val MAX_HEAD = 16 * 1024
         private const val PUSHBACK = 128 * 1024
         private const val MAX_FILES_PER_UPLOAD = 256

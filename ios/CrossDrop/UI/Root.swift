@@ -310,7 +310,9 @@ struct RootView: View {
 
 // MARK: - Floating nav
 
-/// The design's floating glass pill: the active tab expands into an accent capsule with its label.
+/// The design's floating glass pill: the active tab expands into an accent capsule with its label. The capsule is as wide
+/// as its label needs and the idle tabs share what is left (with equal shares a longer word, "პარამეტრები" or
+/// "Transferências", was cut off).
 private struct FloatingNav: View {
     @Binding var tab: AppTab
     @ObservedObject var inbox: InboxStore
@@ -360,13 +362,15 @@ private struct FloatingNav: View {
                         .transition(.opacity.combined(with: .scale(scale: 0.8, anchor: .leading)))
                 }
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .padding(.horizontal, selected ? 12 : 0)
+            .frame(minWidth: selected ? nil : 44, maxWidth: selected ? nil : .infinity, maxHeight: .infinity)
             .background {
                 if selected { Capsule().fill(CD.accent).matchedGeometryEffect(id: "tab", in: ns) }
             }
             .contentShape(Capsule())
         }
         .buttonStyle(.plain)
+        .layoutPriority(selected ? 1 : 0)
         .accessibilityLabel(spoken)
         .accessibilityAddTraits(selected ? [.isSelected] : [])
         .keyboardShortcut(KeyEquivalent(Character("\(index + 1)")), modifiers: .command)

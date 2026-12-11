@@ -138,7 +138,7 @@ final class VaultHttp {
         case method == "MOVE" || method == "COPY":
             try requireWritable(r)
             guard let destHeader = headers["destination"] else { throw VaultError(400, "missing Destination") }
-            let dst = destPath(destHeader)
+            let dst = try destPath(destHeader, host: r.headers["host"])
             let overwrite = headers["overwrite"]?.uppercased() != "F"
             let src = urlDecode(rawPath)
             let existed = (try? fs.stat(dst)) != nil
@@ -463,10 +463,18 @@ final class VaultHttp {
     }
 
     /// `Destination:` may be an absolute URL or a bare path — take the path part.
-    private func destPath(_ h: String) -> String {
+    /// The path a MOVE/COPY `Destination` names; one on another server is refused (RFC 4918: 502).
+    private func destPath(_ h: String, host: String?) throws -> String {
         var p = h.trimmingCharacters(in: .whitespaces)
         if let scheme = p.range(of: "://") {
-            if let slash = p[scheme.upperBound...].firstIndex(of: "/") { p = String(p[slash...]) } else { p = "/" }
+            let slash = p[scheme.upperBound...].firstIndex(of: "/")
+            let authority = String(p[scheme.upperBound..<(slash ?? p.endIndex)])
+            func norm(_ x: String) -> String {
+                let l = x.trimmingCharacters(in: .whitespaces).lowercased()
+                return l.hasSuffix(":80") ? String(l.dropLast(3)) : l
+            }
+            if let host, norm(authority) != norm(host) { throw VaultError(502, "destination is on another server") }
+            if let slash { p = String(p[slash...]) } else { p = "/" }
         }
         if let q = p.firstIndex(of: "?") { p = String(p[..<q]) }
         return urlDecode(p)
@@ -869,7 +877,7 @@ final class VaultHttp {
         case 404: return "Not Found"; case 405: return "Method Not Allowed"; case 409: return "Conflict"
         case 411: return "Length Required"; case 412: return "Precondition Failed"
         case 413: return "Payload Too Large"; case 429: return "Too Many Requests"; case 416: return "Range Not Satisfiable"
-        case 500: return "Internal Server Error"; default: return "?"
+        case 500: return "Internal Server Error"; case 502: return "Bad Gateway"; default: return "?"
         }
     }
 

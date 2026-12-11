@@ -1,0 +1,1 @@
+A safer Wireless Drive: a web page open on the same Wi-Fi can no longer write into a folder you share as a drive, and the passcode now locks after five wrong tries from the CrossDrop app too, not only from a browser. A device you just added under My devices no longer shows "Not here" while it is right next to you. Longer tab names in some languages are no longer cut off.
