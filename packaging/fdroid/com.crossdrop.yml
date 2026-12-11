@@ -1,0 +1,34 @@
+# Draft of fdroiddata's metadata/com.crossdrop.yml (see README.md next to it).
+# The build below points at a release that does not exist yet: v0.14.2 is meant to be the first tag that contains the
+# FOSS switch (app/play.gradle.kts, src/foss). Fix versionName, versionCode and commit at release time; fdroiddata
+# wants the tag's full commit hash in `commit` (git rev-parse v0.14.2), not the tag name.
+Categories:
+  - Connectivity
+  - File Transfer
+License: Apache-2.0
+WebSite: https://crossdrop.gtgroup.dev/
+SourceCode: https://github.com/GranTurismo/crossdrop
+IssueTracker: https://github.com/GranTurismo/crossdrop/issues
+Changelog: https://github.com/GranTurismo/crossdrop/releases
+
+AutoName: CrossDrop
+
+RepoType: git
+Repo: https://github.com/GranTurismo/crossdrop.git
+
+Builds:
+  - versionName: 0.14.2
+    versionCode: 22
+    commit: v0.14.2
+    subdir: app
+    gradle:
+      - yes
+    rm:
+      - desktop
+      - app/play.gradle.kts
+      - app/src/play
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags ^v[0-9.]+$
+CurrentVersion: 0.14.2
+CurrentVersionCode: 22

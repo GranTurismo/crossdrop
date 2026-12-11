@@ -1,0 +1,72 @@
+# CrossDrop for Linux as a Flatpak (Flathub).
+#
+# Repackages the official Linux build: the GitHub release asset CrossDrop-<version>-linux-x64.tar.gz is the jpackage
+# app image (launcher + bundled Java runtime + Skia) that the project's own CI builds from the tagged Apache-2.0 source
+# (.github/workflows/desktop-linux.yml). x86_64 only. Flathub's update bot reads x-checker-data below and opens a pull
+# request for every new GitHub release. See README.md next to this file.
+id: dev.gtgroup.CrossDrop
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+command: crossdrop
+
+finish-args:
+  # Find devices (mDNS on UDP 5353) and send/receive over TCP on the local network.
+  - --share=network
+  # AWT/Skia draw through X11 only (Wayland sessions run it through XWayland); IPC is needed for X11 shared memory.
+  - --share=ipc
+  - --socket=x11
+  # OpenGL for Skia's renderer (it falls back to software without it).
+  - --device=dri
+  # Any file the person picks can be sent and any folder can be shared as a LAN drive; the Swing file chooser it
+  # falls back to can't use the file chooser portal. Received files go to ~/Downloads/CrossDrop.
+  - --filesystem=home
+  # "Show in Files" selects a received file through the file manager's org.freedesktop.FileManager1.ShowItems call.
+  - --talk-name=org.freedesktop.FileManager1
+
+modules:
+  - name: crossdrop
+    buildsystem: simple
+    build-options:
+      # A prebuilt app image (it ships its own Java runtime): leave its binaries exactly as built.
+      no-debuginfo: true
+    build-commands:
+      - mkdir -p /app/crossdrop
+      - cp -a bin lib /app/crossdrop/
+      - install -Dm755 crossdrop /app/bin/crossdrop
+      - install -Dm644 dev.gtgroup.CrossDrop.desktop -t /app/share/applications
+      - install -Dm644 dev.gtgroup.CrossDrop.metainfo.xml -t /app/share/metainfo
+      - |
+        for size in 128 256 512; do
+          install -Dm644 "icons/${size}.png" "/app/share/icons/hicolor/${size}x${size}/apps/dev.gtgroup.CrossDrop.png"
+        done
+    sources:
+      - type: archive
+        url: https://github.com/GranTurismo/crossdrop/releases/download/v0.14.1/CrossDrop-0.14.1-linux-x64.tar.gz
+        sha256: bad57da4766cc7b42d7a0d77a3eb9b1feaa086fce58a56458af736188b6cd820
+        only-arches:
+          - x86_64
+        x-checker-data:
+          type: json
+          url: https://api.github.com/repos/GranTurismo/crossdrop/releases/latest
+          version-query: .tag_name | sub("^v"; "")
+          url-query: .assets[] | select(.name == "CrossDrop-" + $version + "-linux-x64.tar.gz") | .browser_download_url
+          timestamp-query: .published_at
+          is-main-source: true
+      - type: script
+        dest-filename: crossdrop
+        commands:
+          - exec /app/crossdrop/bin/CrossDrop "$@"
+      - type: file
+        path: dev.gtgroup.CrossDrop.desktop
+      - type: file
+        path: dev.gtgroup.CrossDrop.metainfo.xml
+      - type: file
+        path: icons/128.png
+        dest: icons
+      - type: file
+        path: icons/256.png
+        dest: icons
+      - type: file
+        path: icons/512.png
+        dest: icons

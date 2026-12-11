@@ -13,7 +13,7 @@ Each folder has four plain-text files:
 | `search_terms.txt` | Search terms | One term per line, at most 7 terms, 30 characters each, 21 words in total |
 
 The English text is the source. The nine other languages are machine translations that reuse the
-wording of the Play listing (`store-assets/listing/`) and the app's own UI terms (`l10n/*.json`).
+wording of the Play listing (`fastlane/metadata/android/`) and the app's own UI terms (`l10n/*.json`).
 They still need a native reader before they go live.
 
 There is no upload tool yet. Enter them in Partner Center (the app → the next submission →

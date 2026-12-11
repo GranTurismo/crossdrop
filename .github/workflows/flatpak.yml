@@ -1,0 +1,107 @@
+name: Flatpak
+
+# Builds the Flatpak (packaging/flatpak/) from a Linux release build, lints it the way Flathub does, installs the
+# single-file bundle into a throw-away user installation and starts the app under a virtual display: it must keep
+# running, listen on its transfer port and put its folders where they belong (packaging/flatpak/smoke.sh).
+# Uploads CrossDrop-<version>-linux-x64.flatpak as the artifact "CrossDrop-flatpak".
+#
+# Nothing is published to Flathub from here: Flathub builds its own copy from the flathub/dev.gtgroup.CrossDrop repo,
+# whose update bot follows our GitHub releases (packaging/flatpak/README.md).
+#
+#   - release.yml calls it after its linux job, with the version: the tarball comes from that run's CrossDrop-linux
+#     artifact (desktop-linux.yml), so the bundle is tested before the release exists.
+#   - By hand (Actions -> Flatpak -> Run workflow) with a release tag such as v0.14.1: the tarball comes from that
+#     GitHub release, checked against its SHA256SUMS.txt.
+
+on:
+  workflow_call:
+    inputs:
+      version:
+        description: "App version without the v (0.14.1)"
+        required: true
+        type: string
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to package (v0.14.1)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  flatpak:
+    name: Flatpak x86_64
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # Flathub's own CI image: the 26.08 runtime + SDK, flatpak-builder, flatpak-builder-lint, appstreamcli, Xvfb.
+    # Keep its version in step with runtime-version in packaging/flatpak/dev.gtgroup.CrossDrop.yml.
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-26.08
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Version
+        id: v
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          v="${INPUT_VERSION:-${INPUT_TAG#v}}"
+          [[ "$v" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::not a version: '$v'"; exit 1; }
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "### CrossDrop $v Flatpak" >> "$GITHUB_STEP_SUMMARY"
+
+      # Called from release.yml: the portable app image its linux job (desktop-linux.yml) just built.
+      - name: Linux build from this run
+        if: ${{ inputs.version != '' }}
+        uses: actions/download-artifact@v4
+        with:
+          pattern: CrossDrop-linux*
+          merge-multiple: true
+          path: dist
+
+      # By hand: the published release asset, checked against the release's own checksums.
+      - name: Linux build from the GitHub release
+        if: ${{ inputs.version == '' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag }}
+          VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --dir dist \
+            --pattern "CrossDrop-$VERSION-linux-x64.tar.gz" --pattern SHA256SUMS.txt
+          (cd dist && grep " CrossDrop-$VERSION-linux-x64.tar.gz\$" SHA256SUMS.txt | sha256sum -c -)
+
+      - name: Build, lint and bundle
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          set -euo pipefail
+          tarball="$(find dist -type f -name '*linux-x64.tar.gz' | head -1)"
+          [ -n "$tarball" ] || { echo "::error::no Linux .tar.gz in dist/"; find dist -type f; exit 1; }
+          packaging/flatpak/build_bundle.sh "$tarball" "$VERSION" out
+
+      - name: Smoke test — install the bundle and start the app
+        env:
+          VERSION: ${{ steps.v.outputs.version }}
+        run: packaging/flatpak/smoke.sh "out/CrossDrop-$VERSION-linux-x64.flatpak"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CrossDrop-flatpak
+          if-no-files-found: error
+          path: out/CrossDrop-*-linux-x64.flatpak
+
+      - name: Lint reports
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: flatpak-lint
+          if-no-files-found: ignore
+          path: out/lint-*.json

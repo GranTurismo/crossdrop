@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Copyright CrossDrop contributors -->
+<component type="desktop-application">
+  <id>dev.gtgroup.CrossDrop</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>Apache-2.0</project_license>
+
+  <name>CrossDrop</name>
+  <summary>Send files to nearby devices</summary>
+  <developer id="dev.gtgroup">
+    <name>CrossDrop</name>
+  </developer>
+
+  <description>
+    <p>
+      CrossDrop sends photos, videos and files between this computer and the phones, tablets and computers around you,
+      straight over your own Wi-Fi at full local network speed. There is no internet, no account and no ads: nothing goes
+      through a server, and transfers between CrossDrop devices are end-to-end encrypted.
+    </p>
+    <p>
+      Open CrossDrop on this computer and on a phone on the same Wi-Fi, and they appear on each other's radar. Click a
+      device and pick files or a whole folder, or drop files onto the window. Nothing arrives until the other person
+      accepts it.
+    </p>
+    <ul>
+      <li>Send to anyone: a QR code lets any phone download your files in its web browser, with no app needed</li>
+      <li>Turn this computer into a drive that phones, browsers, file managers and WebDAV apps can open on your network,
+        read-only by default and with an optional passcode</li>
+      <li>My devices: your own phones and computers send to each other without asking, and can share the clipboard</li>
+      <li>Back up the photos and videos of an Android phone to this computer whenever both are on the same Wi-Fi</li>
+      <li>An interrupted transfer carries on by itself, and a changed file only sends the parts that changed</li>
+      <li>Received files go to Downloads/CrossDrop, or to a folder you choose</li>
+      <li>Keeps receiving from the system tray when the window is closed, on desktops that have a tray</li>
+    </ul>
+    <p>
+      CrossDrop also runs on Android, iPhone, iPad, Mac and Windows, and all of them work together. It is open source
+      under the Apache-2.0 license.
+    </p>
+  </description>
+
+  <launchable type="desktop-id">dev.gtgroup.CrossDrop.desktop</launchable>
+  <provides>
+    <binary>crossdrop</binary>
+  </provides>
+
+  <url type="homepage">https://crossdrop.gtgroup.dev/</url>
+  <url type="bugtracker">https://github.com/GranTurismo/crossdrop/issues</url>
+  <url type="vcs-browser">https://github.com/GranTurismo/crossdrop</url>
+
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/GranTurismo/crossdrop/main/packaging/flatpak/screenshots/radar.png</image>
+      <caption>The radar shows the devices nearby that run CrossDrop</caption>
+    </screenshot>
+  </screenshots>
+
+  <branding>
+    <color type="primary" scheme_preference="light">#5CF2C0</color>
+    <color type="primary" scheme_preference="dark">#06080C</color>
+  </branding>
+
+  <content_rating type="oars-1.1"/>
+
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+
+  <keywords>
+    <keyword>share</keyword>
+    <keyword>send</keyword>
+    <keyword>transfer</keyword>
+    <keyword>Wi-Fi</keyword>
+    <keyword>nearby</keyword>
+    <keyword>QR code</keyword>
+    <keyword>WebDAV</keyword>
+  </keywords>
+
+  <releases>
+    <release version="0.14.1" date="2026-12-11">
+      <url type="details">https://github.com/GranTurismo/crossdrop/releases/tag/v0.14.1</url>
+      <description>
+        <p>
+          A shared drive now only accepts changes from its own page and from file managers, and five wrong passcodes lock
+          out guessing for every kind of connection. A device added to My devices shows as here right away, and tab names
+          fit in every language.
+        </p>
+      </description>
+    </release>
+    <release version="0.14.0" date="2026-12-07">
+      <url type="details">https://github.com/GranTurismo/crossdrop/releases/tag/v0.14.0</url>
+      <description>
+        <p>
+          Much faster transfers: CrossDrop now reads, checks, encrypts and sends a file at the same time instead of one
+          step after the other. When two devices see each other both through the router and through a CrossDrop Wi-Fi,
+          files take the direct link.
+        </p>
+      </description>
+    </release>
+  </releases>
+</component>

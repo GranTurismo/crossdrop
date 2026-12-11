@@ -11,11 +11,15 @@ tools/release/release.sh v0.6.0      # checks, tags, pushes, then waits for the 
 
 | What | Where | Status |
 | --- | --- | --- |
-| Android bundle + APK | GitHub release; the bundle goes to **Google Play** (production, 100%, sent for review) | live |
+| Android bundle + APK | The bundle goes to **Google Play** (production, 100%, sent for review). The APK on the GitHub release is the FOSS build (`-Pcrossdrop.foss`: no Google in-app review library) | live |
+| Android on F-Droid | F-Droid builds every `v*` tag itself from `packaging/fdroid/com.crossdrop.yml` (once accepted into fdroiddata); changelog = `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` | prepared, not submitted (`packaging/fdroid/README.md`) |
 | Windows MSI, EXE | GitHub release | live |
+| Windows via winget | `publish-winget` opens the winget-pkgs pull request with Komac (needs `WINGET_TOKEN`) | first version prepared, not submitted (`packaging/winget/README.md`) |
 | Windows MSIX | **Microsoft Store** (submitted for certification, publishes when it passes) | live |
 | macOS DMGs (Apple Silicon, Intel) | GitHub release, signed with your Developer ID and **notarized** by Apple | live |
-| Linux `.deb`, `.rpm`, `.tar.gz` (x86-64) | GitHub release (unsigned; no Linux store yet) | live from 0.8.0 (built by `desktop-linux.yml`) |
+| macOS via Homebrew | `publish-homebrew` pushes `Casks/crossdrop.rb` to github.com/GranTurismo/homebrew-tap (`brew install --cask granturismo/tap/crossdrop`) | live from 0.14.1 |
+| Linux `.deb`, `.rpm`, `.tar.gz` (x86-64) | GitHub release (built by `desktop-linux.yml`); the `.deb` also goes into the signed **apt repository** on GitHub Pages (`apt-repo.yml`, started by `publish-apt` once the release exists) | live from 0.8.0 (apt: see `desktop/RELEASE.md`) |
+| Linux Flatpak | `flatpak.yml` builds `CrossDrop-<v>-linux-x64.flatpak` from the `.tar.gz` and attaches it to the release; Flathub (once accepted) updates itself from GitHub releases | prepared, not submitted (`packaging/flatpak/README.md`) |
 | iPhone / iPad / Mac App Store builds | **App Store Connect**: uploaded and sent to **App Review**; each releases by itself after Apple approves it | live |
 
 Each store still runs its own review, so they don't go live at the same moment.
@@ -31,6 +35,9 @@ Each store still runs its own review, so they don't go live at the same moment.
    - `msstore.txt`: Microsoft Store "What's new", at most 1500 characters,
    - `appstore.txt`: App Store "What's New" (English, at most 4000 characters; every existing App Store language gets this text),
    - `title.txt` (optional): a subtitle for the GitHub release title.
+
+   And copy `play.txt` to `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt`: F-Droid and IzzyOnDroid take
+   each version's notes from there (`tools/release/release.sh` refuses to tag without it; see `packaging/fdroid/README.md`).
 3. Commit and push to `main`, then tag.
 
 The first job of the workflow stops the release if the tag doesn't match the app version, if Android and
@@ -55,6 +62,9 @@ The GitHub step is safe to repeat: it replaces files on an existing release.
 | `PLAY_SERVICE_ACCOUNT_JSON` | Key of the service account `crossdrop-release@api-4914878283957576311-185590.iam.gserviceaccount.com` (Google Cloud project "Google Play Android Developer"). |
 | `AZURE_AD_TENANT_ID`, `AZURE_AD_APPLICATION_CLIENT_ID`, `AZURE_AD_APPLICATION_SECRET`, `SELLER_ID` | Microsoft Store (Partner Center) API access, see below. **The client secret expires 2028-10-17.** |
 | `APPSTORE_KEY_ID`, `APPSTORE_ISSUER_ID`, `APPSTORE_KEY_P8` | App Store Connect API key `crossdrop-ci` (Admin role): cloud signing and upload of the App Store builds, and Apple's notary service for the Mac downloads. See Apple below. |
+| `HOMEBREW_TAP_DEPLOY_KEY` | Private half of an ed25519 deploy key with write access to GranTurismo/homebrew-tap only (fingerprint `SHA256:7/IJKSgOVUcliGwgMhD/HbC3xIhkDC5iQuGPL4Wg2Y4`). To replace it: make a new key, add the public half as a write deploy key on the tap, set the secret, delete the old deploy key. |
+| `WINGET_TOKEN` | Optional. A classic GitHub token with `public_repo` for Komac (`publish-winget`); without it that job is skipped with a notice. |
+| `APT_GPG_PRIVATE_KEY` | The private half of the apt repository's signing key (armored export, no passphrase). How it is made, and why it must never change: `desktop/RELEASE.md` → Linux. |
 | `MACOS_CERTIFICATE`, `MACOS_CERTIFICATE_PASSWORD`, `MACOS_SIGN_IDENTITY`, `MACOS_TEAM_ID` | The "Developer ID Application: Gogita Kupatadze (C58ABB3474)" certificate (one `.p12` with only that identity, random password) used to sign the Mac downloads. **Expires 2027-12-07.** |
 
 Secrets can't be read back from GitHub, and the Google key was deliberately not kept anywhere else. If one is
@@ -156,10 +166,12 @@ Cloud Storage URI). Vitals need the "Google Play Developer Reporting API" enable
 
 ## Play store listing
 
-The listing texts live in `store-assets/listing/<language>/` (`title.txt` ≤ 30 characters, `short_description.txt`
-≤ 80, `full_description.txt` ≤ 4000; Play's language codes, e.g. `es-419`, `pt-BR`, `ka-GE`). After editing them, run
+The listing texts live in `fastlane/metadata/android/<language>/` (`title.txt` ≤ 30 characters, `short_description.txt`
+≤ 80, `full_description.txt` ≤ 4000; Play's language codes, e.g. `es-419`, `pt-BR`, `ka-GE`). The same folder is what
+F-Droid and IzzyOnDroid read (fastlane layout): `en-US/images/` (icon, feature graphic, phone screenshots) and
+`en-US/changelogs/<versionCode>.txt` are theirs; Play's upload only sends the three texts. After editing them, run
 **Actions -> Play store listing**: by default a dry run (Google validates every text, nothing changes); tick "publish" to
 send them to Google's review. Languages already on Play are updated in place, so the promo video and the graphics stay;
 the translations reuse the en-US screenshots. Locally: `PLAY_DRY_RUN=1 tools/release/play_upload.sh --listings
-com.crossdrop store-assets/listing` with a key file in `PLAY_SERVICE_ACCOUNT_FILE`. The texts in other languages are
+com.crossdrop fastlane/metadata/android` with a key file in `PLAY_SERVICE_ACCOUNT_FILE`. The texts in other languages are
 machine translations: have a native reader look at them when you can.

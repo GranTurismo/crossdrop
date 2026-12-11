@@ -1,6 +1,6 @@
 name: Play store listing
 
-# Sends the Google Play store listing texts in store-assets/listing/<language>/ (title, short and full description)
+# Sends the Google Play store listing texts in fastlane/metadata/android/<language>/ (title, short and full description)
 # with tools/release/play_upload.sh --listings. Languages already on Play are updated in place (the promo video and
 # graphics stay), new ones are added; languages that are on Play but not in the folder are left alone.
 # By default it is a dry run: Google validates every text and nothing changes. Tick "publish" to commit, which
@@ -32,4 +32,4 @@ jobs:
           PLAY_DRY_RUN: ${{ !inputs.publish && '1' || '' }}  # '1' = dry run; an empty string would count as false, so test the negation
         run: |
           [ -n "$PLAY_SERVICE_ACCOUNT_JSON" ] || { echo "::error::the PLAY_SERVICE_ACCOUNT_JSON secret is not set"; exit 1; }
-          tools/release/play_upload.sh --listings com.crossdrop store-assets/listing
+          tools/release/play_upload.sh --listings com.crossdrop fastlane/metadata/android

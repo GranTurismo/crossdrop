@@ -48,6 +48,13 @@ android {
     }
     kotlin.compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
 
+    // The dependency report AGP encrypts for Google: kept in the bundle (Play reads it for its SDK warnings), left out of
+    // APKs, which go to F-Droid, IzzyOnDroid and GitHub releases (their scanners flag an opaque blob in the signing block).
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = true
+    }
+
     lint {
         // mipmap-anydpi-v26 must keep its qualifier: AAPT2 does not resolve a bare mipmap-anydpi here.
         disable += listOf("ObsoleteSdkInt", "UnusedAttribute")
@@ -64,6 +71,18 @@ android {
             if (keystorePropsFile.exists()) signingConfig = signingConfigs.getByName("release")
         }
     }
+}
+
+// Two builds of the same app, without product flavours (task names and output paths stay the same):
+// - Play (default): app/play.gradle.kts adds Google Play's in-app rating prompt (src/play/java).
+// - FOSS (F-Droid, the APK on GitHub releases): no proprietary code at all, src/foss/java instead. Chosen with
+//   -Pcrossdrop.foss, or by itself when app/play.gradle.kts is missing (F-Droid's recipe deletes it).
+val playScript = file("play.gradle.kts")
+val foss = providers.gradleProperty("crossdrop.foss").orNull.let { it != null && it != "false" } || !playScript.exists()
+if (foss) {
+    android.sourceSets.getByName("main").java.srcDir("src/foss/java")
+} else {
+    apply(from = playScript)
 }
 
 val stageL10n by tasks.registering(Sync::class) {
@@ -94,9 +113,9 @@ dependencies {
     implementation(libs.camera.view)
     // "Scan a code": decodes the other phone's private-link code.
     implementation(libs.zxing.core)
-    implementation(libs.play.review)
+    // The Play build's rating prompt is added by app/play.gradle.kts (see above).
     constraints {
-        // Both camera-view and play-review ask for fragment 1.1.0, which Play flags as an outdated SDK.
+        // camera-view (and the Play build's review library) ask for fragment 1.1.0, which Play flags as an outdated SDK.
         implementation(libs.fragment)
     }
     implementation(libs.kotlinx.coroutines.android)
