@@ -92,6 +92,7 @@ def main():
     for scale, px in [(1, 88), (2, 176), (3, 264)]:
         render(px, ground=False).save(os.path.join(xc, 'LaunchMark.imageset', f'LaunchMark@{scale}x.png'))
     render(512).convert('RGB').save(p('store-assets', 'crossdrop_icon.png'))
+    render(512).convert('RGB').save(p('fastlane', 'metadata', 'android', 'en-US', 'images', 'icon.png'))   # F-Droid / IzzyOnDroid
     render(256, shape='squircle', pad=0.06).save(p('desktop', 'src', 'main', 'resources', 'icon.png'))
     render(44, shape='squircle', pad=0.02, echoes=False, sweep=False, mark_scale=1.2).save(
         p('desktop', 'src', 'main', 'resources', 'tray.png'))

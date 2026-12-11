@@ -28,6 +28,10 @@ desktop_v="$(sed -n 's/.*APP_VERSION = "\(.*\)".*/\1/p' desktop/src/main/kotlin/
 [ "$gradle_v" = "$version" ] || die "app/build.gradle.kts says $gradle_v, not $version"
 [ "$desktop_v" = "$version" ] || die "Main.kt says $desktop_v, not $version"
 for f in whats-new.md play.txt msstore.txt appstore.txt; do [ -s "release/$version/$f" ] || die "missing release/$version/$f"; done
+# F-Droid builds every v* tag by itself and takes that version's notes from the tagged commit.
+vcode="$(sed -n 's/.*versionCode = \([0-9]*\).*/\1/p' app/build.gradle.kts)"
+[ -s "fastlane/metadata/android/en-US/changelogs/$vcode.txt" ] \
+  || die "missing fastlane/metadata/android/en-US/changelogs/$vcode.txt (F-Droid's notes: copy release/$version/play.txt)"
 
 echo "tagging ${tag}…"
 git tag -a "$tag" -m "CrossDrop $version"

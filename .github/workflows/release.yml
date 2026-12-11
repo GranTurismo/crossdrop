@@ -8,6 +8,11 @@ name: Release
 #   - creates the GitHub release with every download and SHA256SUMS.txt,
 #   - uploads the bundle to Google Play, rolls it out to production and sends it for review,
 #   - submits the MSIX to the Microsoft Store,
+#   - refreshes the signed apt repository on GitHub Pages (apt-repo.yml, started once the release exists),
+#   - attaches a Flatpak bundle built from the Linux app (flatpak.yml),
+#   - pushes the new Homebrew cask to github.com/GranTurismo/homebrew-tap,
+#   - opens the winget-pkgs pull request for the new version (once WINGET_TOKEN is set),
+#   (Flathub and F-Droid pick new releases up by themselves: packaging/flatpak/README.md, packaging/fdroid/README.md)
 #   - uploads the iPhone/iPad and Mac App Store builds to App Store Connect (NOT submitted for review; you do that
 #     there), and signs + notarizes the Mac downloads.
 #
@@ -66,6 +71,8 @@ jobs:
             [ -s "release/$version/$f" ] || { echo "::error::missing release/$version/$f"; exit 1; }
           done
           [ -s release/footer.md ] || { echo "::error::missing release/footer.md"; exit 1; }
+          # F-Droid builds this tag and shows this file as its changelog (copy of play.txt).
+          [ -s "fastlane/metadata/android/en-US/changelogs/$code.txt" ] || { echo "::error::missing fastlane/metadata/android/en-US/changelogs/$code.txt (F-Droid's changelog for build $code)"; exit 1; }
           [ "$(wc -m < "release/$version/play.txt")" -le 500 ] || { echo "::error::release/$version/play.txt is over Google Play's 500 characters"; exit 1; }
           [ "$(wc -m < "release/$version/msstore.txt")" -le 1500 ] || { echo "::error::release/$version/msstore.txt is over the Store's 1500 characters"; exit 1; }
           [ "$(wc -m < "release/$version/appstore.txt")" -le 4000 ] || { echo "::error::release/$version/appstore.txt is over the App Store's 4000 characters"; exit 1; }
@@ -114,8 +121,14 @@ jobs:
       - name: Test (core)
         run: ./gradlew :core:test --stacktrace
 
-      - name: Build release bundle and APK
-        run: ./gradlew :app:bundleRelease :app:assembleRelease --stacktrace
+      # Two invocations on purpose: -Pcrossdrop.foss applies to the whole Gradle run. The bundle (Google Play) keeps the
+      # in-app review library; the APK on the GitHub release is the FOSS build (no Google code: what F-Droid builds,
+      # what IzzyOnDroid/Obtainium users get). Same paths as before, so nothing below changes.
+      - name: Build release bundle (Google Play)
+        run: ./gradlew :app:bundleRelease --stacktrace
+
+      - name: Build release APK (FOSS, for the GitHub release)
+        run: ./gradlew :app:assembleRelease -Pcrossdrop.foss --stacktrace
 
       - name: Check the signing key
         run: |
@@ -155,6 +168,15 @@ jobs:
     name: Linux
     needs: prepare
     uses: ./.github/workflows/desktop-linux.yml
+
+  # The Linux .tar.gz repackaged as a Flatpak (packaging/flatpak): built, linted with Flathub's linter and started in
+  # the sandbox; the bundle is attached to the GitHub release. Flathub itself updates from the GitHub release.
+  flatpak:
+    name: Flatpak
+    needs: [prepare, linux]
+    uses: ./.github/workflows/flatpak.yml
+    with:
+      version: ${{ needs.prepare.outputs.version }}
 
   # iPhone/iPad and Mac (Catalyst) for the App Store. Signed through Apple's cloud signing with the API key, so
   # no certificate or provisioning profile lives in the repository. A tag uploads to App Store Connect (the
@@ -330,7 +352,7 @@ jobs:
   # --------------------------------------------------------------- packaging --
   package:
     name: Collect the downloads
-    needs: [prepare, android, windows, macos, linux]
+    needs: [prepare, android, windows, macos, linux, flatpak]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -359,6 +381,7 @@ jobs:
           pick '*CrossDrop-linux*/*.deb'        "CrossDrop-$VERSION-linux-x64.deb"
           pick '*CrossDrop-linux*/*.rpm'        "CrossDrop-$VERSION-linux-x64.rpm"
           pick '*CrossDrop-linux*/*.tar.gz'     "CrossDrop-$VERSION-linux-x64.tar.gz"
+          pick '*CrossDrop-flatpak*/*.flatpak'  "CrossDrop-$VERSION-linux-x64.flatpak"
           (cd out && sha256sum -- * > SHA256SUMS.txt && cat SHA256SUMS.txt)
 
           # GitHub release text = what's new + the shared download/install notes.
@@ -403,6 +426,110 @@ jobs:
             gh release create "$GITHUB_REF_NAME" release-files/out/* \
               --verify-tag --latest --title "$title" --notes-file release-files/release-body.md
           fi
+
+  # Refreshes the apt repository (https://granturismo.github.io/crossdrop/) from the release that was just
+  # published. apt-repo.yml runs as its own workflow on main (the github-pages environment only deploys from
+  # there, not from a tag), so a problem with it shows up as a red "APT repository" run and leaves this release alone.
+  publish-apt:
+    name: APT repository
+    needs: [prepare, publish-github]
+    if: needs.prepare.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Start the apt repository workflow
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh workflow run apt-repo.yml --repo "$GITHUB_REPOSITORY" --ref main
+          echo "Started 'APT repository' on main: https://github.com/$GITHUB_REPOSITORY/actions/workflows/apt-repo.yml" >> "$GITHUB_STEP_SUMMARY"
+
+  # The Homebrew cask lives in github.com/GranTurismo/homebrew-tap (brew install --cask granturismo/tap/crossdrop).
+  # Dry run: writes the cask from this build's checksums and checks it with `brew style`. Tag: also pushes it to the
+  # tap with the HOMEBREW_TAP_DEPLOY_KEY secret (a deploy key that can write to that one repository only).
+  publish-homebrew:
+    name: Homebrew
+    needs: [prepare, package, publish-github]
+    if: ${{ !cancelled() && needs.package.result == 'success' && (needs.publish-github.result == 'success' || (needs.prepare.outputs.publish != 'true' && needs.publish-github.result == 'skipped')) }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-files
+          path: release-files
+
+      - uses: actions/checkout@v4
+        with:
+          repository: GranTurismo/homebrew-tap
+          ssh-key: ${{ secrets.HOMEBREW_TAP_DEPLOY_KEY }}
+          path: tap
+
+      - name: Write the cask
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_ENV_HINTS: "1"
+        run: |
+          set -euo pipefail
+          tools/release/homebrew_cask.sh "$VERSION" release-files/out/SHA256SUMS.txt > tap/Casks/crossdrop.rb
+          cat tap/Casks/crossdrop.rb
+          brew=/home/linuxbrew/.linuxbrew/bin/brew
+          if [ -x "$brew" ]; then "$brew" style --cask tap/Casks/crossdrop.rb; else echo "::warning::Homebrew isn't on this runner: style not checked"; fi
+
+      - name: Push it to the tap
+        if: needs.prepare.outputs.publish == 'true'
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          cd tap
+          if git diff --quiet; then echo "the tap already has crossdrop $VERSION"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "crossdrop $VERSION"
+          git push origin HEAD:main
+          echo "Homebrew: crossdrop $VERSION is in granturismo/tap" >> "$GITHUB_STEP_SUMMARY"
+
+  # Opens the pull request for this version in microsoft/winget-pkgs (winget install CrossDrop.CrossDrop) with Komac,
+  # which reads the product code etc. from the MSI. Needs WINGET_TOKEN: a classic GitHub token with `public_repo`
+  # (Komac forks winget-pkgs into that account). Skipped with a notice until the token exists, and until the first
+  # version is accepted there (packaging/winget/README.md): Komac only adds versions to an existing package.
+  publish-winget:
+    name: winget
+    needs: [prepare, publish-github]
+    if: needs.prepare.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    env:
+      KOMAC_VERSION: "2.17.2"
+      KOMAC_SHA256: "b03b020eec98acfb0b53e284a6e21815b884be33de6785b97e7a120f0e748966"
+    steps:
+      - name: Submit the new version
+        env:
+          GITHUB_TOKEN: ${{ secrets.WINGET_TOKEN }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          KOMAC_CREATED_WITH: "CrossDrop release workflow"
+          KOMAC_CREATED_WITH_URL: "https://github.com/${{ github.repository }}/blob/main/.github/workflows/release.yml"
+        run: |
+          set -euo pipefail
+          if [ -z "$GITHUB_TOKEN" ]; then
+            echo "::notice::WINGET_TOKEN is not set, so winget is skipped (packaging/winget/README.md)."
+            exit 0
+          fi
+          curl -fsSL -o komac.tgz "https://github.com/russellbanks/Komac/releases/download/v$KOMAC_VERSION/komac-$KOMAC_VERSION-x86_64-unknown-linux-gnu.tar.gz"
+          echo "$KOMAC_SHA256  komac.tgz" | sha256sum -c -
+          tar -xzf komac.tgz komac
+          if ! ./komac list CrossDrop.CrossDrop >/dev/null 2>&1; then
+            echo "::notice::CrossDrop.CrossDrop isn't in winget-pkgs yet (the first version is submitted by hand), so winget is skipped."
+            exit 0
+          fi
+          ./komac update CrossDrop.CrossDrop --version "$VERSION" \
+            --urls "https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSION/CrossDrop-$VERSION-windows-x64.msi" \
+            --release-notes-url "https://github.com/$GITHUB_REPOSITORY/releases/tag/v$VERSION" \
+            --submit
+          echo "winget: pull request opened for CrossDrop.CrossDrop $VERSION" >> "$GITHUB_STEP_SUMMARY"
 
   # Dry run (no tag): only proves the service account can reach Play. Tag: uploads and sends for review.
   publish-play:

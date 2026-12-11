@@ -77,7 +77,7 @@ Signing** (formerly Trusted Signing; cheap, but eligibility depends on country/o
 **SignPath Foundation** (free, open-source projects only), or a CA-issued OV/EV certificate.
 Whichever is chosen, signing is a post-build `signtool` step on the `.msi`/`.exe` in that workflow.
 
-## Linux — unsigned packages, no store yet
+## Linux — apt repository, plus unsigned downloads
 
 `.github/workflows/desktop-linux.yml` builds on an Ubuntu runner (jpackage only builds a package for the OS it runs
 on): `CrossDrop-<version>-linux-x64.deb` and `.rpm` (installed to `/opt/crossdrop`, with an application-menu entry)
@@ -94,9 +94,43 @@ jpackage gives the `.rpm` no dependencies (the `.deb` gets them computed), so `d
 rpm after `packageRpm` from the app image with `--linux-package-deps` (the X11 / GL / font libraries, as soname
 capabilities that Fedora and openSUSE both resolve). The workflow proves it on a clean Fedora container.
 
-Nothing is signed. A signed apt/dnf repository (or Flathub / a Snap) is the way to get updates and no
-"unsigned package" warnings; none is set up. An arm64 build would be a second runner (`ubuntu-24.04-arm`) and
-an `-arm64` name in `release.yml`'s `package` job.
+The files on the GitHub release aren't signed. Ubuntu/Debian users get a **signed apt repository** instead, which
+also delivers updates: https://granturismo.github.io/crossdrop/ (GitHub Pages; the page shows the install commands and
+the key's fingerprint). `.github/workflows/apt-repo.yml` rebuilds it from scratch out of the `.deb` files of the newest
+two GitHub releases (each checked against that release's `SHA256SUMS.txt`) with `tools/release/build_apt_repo.sh`
+(`apt-ftparchive` + `gpg`: suite `stable`, component `main`, `amd64` only), deploys it, and finally installs the package
+from the live URL in a clean Ubuntu 24.04 container (`tools/release/apt_verify.sh`). `release.yml`'s `publish-apt` job
+starts it after a release is published, on `main`, because the `github-pages` environment refuses to deploy from a tag;
+a failure shows up as a red "APT repository" run and leaves the release alone. Run it by hand to republish.
+
+- **One-time setup** (done once; both steps are repo admin tasks):
+  1. Pages with the Actions source: `gh api -X POST repos/GranTurismo/crossdrop/pages -f build_type=workflow`
+     (or Settings → Pages → Source: GitHub Actions).
+  2. The signing key. Make it in a throw-away keyring and pipe it into the secret so it is never printed or kept:
+     ```sh
+     export GNUPGHOME="$(mktemp -d)"
+     gpg --batch --passphrase '' --quick-generate-key "CrossDrop apt repository" ed25519 sign never
+     gpg --armor --export-secret-keys | gh secret set APT_GPG_PRIVATE_KEY
+     gpg --fingerprint            # note the fingerprint: it is also shown on the site's page
+     rm -rf "$GNUPGHOME"
+     ```
+- **The key must not change.** Every user's machine trusts this one key (they downloaded it into
+  `/etc/apt/keyrings/crossdrop.gpg`); after a new key every `apt update` fails with `NO_PUBKEY` until each user
+  downloads the new keyring again. It has no expiry for the same reason. If the secret is ever lost there is no copy:
+  make a new key, run the workflow, and tell users to re-run the `curl` line from the site.
+- **Which systems:** the `.deb` is built on Ubuntu 24.04 and declares `libasound2t64` and `libpng16-16t64`, which only
+  exist on **Ubuntu 24.04+, Debian 13+, Mint 22+**. On Ubuntu 22.04 / Debian 12 apt itself works but refuses the install
+  (`Depends: libasound2t64 but it is not installable`). The app does start there when those two libraries are present
+  under their old names (`libasound2`, `libpng16-16`; checked on 22.04 in a container), so widening support means
+  rewriting those two `Depends` entries as alternatives after `packageDeb` (the way `packageRpmWithDeps` post-processes
+  the rpm), then trying the result on 22.04 and Debian 12.
+- **Size:** the site holds two `.deb` files (~65 MB each); GitHub Pages allows 1 GB per site and ~100 GB/month of
+  traffic. If that ever pinches, host the pool elsewhere (the repository is plain static files) or lower `KEEP` in the workflow.
+- Pages' CDN caches for ~10 minutes: someone running `apt update` in the minutes after a deploy can see
+  `Hash Sum mismatch` once; the next `apt update` fixes it.
+
+An rpm/dnf repository, Flathub or a Snap would cover the other distributions; none is set up. An arm64 build would be a
+second runner (`ubuntu-24.04-arm`), an `-arm64` name in `release.yml`'s `package` job and a `binary-arm64` index.
 
 ## Version numbers
 

@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=CrossDrop
+GenericName=File Sharing
+Comment=Send files to nearby phones and computers over your own Wi-Fi
+Exec=crossdrop %F
+Icon=dev.gtgroup.CrossDrop
+Terminal=false
+Categories=Network;FileTransfer;
+Keywords=share;send;transfer;receive;wifi;wireless;nearby;phone;qr;webdav;drive;airdrop;
+StartupNotify=true
+StartupWMClass=com-crossdrop-MainKt

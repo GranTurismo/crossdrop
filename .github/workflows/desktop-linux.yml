@@ -77,6 +77,11 @@ jobs:
           mkdir -p desktop/build/linux-portable
           tar -C "$app" -czf desktop/build/linux-portable/CrossDrop-linux-x64.tar.gz CrossDrop
 
+      # jpackage writes the 24.04 names of two renamed libraries; "new | old" lets 22.04 / Debian 12 / Mint 21 install it too.
+      - name: Let the .deb install on Ubuntu 22.04 and Debian 12 too
+        if: ${{ !cancelled() }}
+        run: tools/release/deb_widen_deps.sh desktop/build/compose/binaries/main/deb/*.deb
+
       - name: Package contents and sizes
         if: ${{ !cancelled() }}
         run: |
@@ -91,6 +96,15 @@ jobs:
       - name: Smoke test — install the .deb and start the app
         if: ${{ !cancelled() }}
         run: tools/release/linux_smoke.sh desktop/build/compose/binaries/main/deb/*.deb
+
+      # The oldest systems the apt repository promises (the runner itself is 24.04).
+      - name: Smoke test — install the .deb on Ubuntu 22.04 and start the app
+        if: ${{ !cancelled() }}
+        run: |
+          docker run --rm -e DEBIAN_FRONTEND=noninteractive \
+            -v "$PWD/tools/release:/tools:ro" \
+            -v "$PWD/desktop/build/compose/binaries/main/deb:/deb:ro" \
+            ubuntu:22.04 bash -c 'apt-get update -qq && apt-get install -y -qq xvfb x11-utils >/dev/null && /tools/linux_smoke.sh /deb/*.deb'
 
       # The .rpm on a clean Fedora (a docker image on the runner): its dependencies must pull in everything the app loads.
       - name: Smoke test — install the .rpm on Fedora and start the app

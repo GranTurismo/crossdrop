@@ -123,7 +123,8 @@ violet / sky only for file types and status. Sora (display) and JetBrains Mono
   hit-testing; device glyphs are guessed from the advertised name.
 - App icons everywhere are the brand mark (mint ring + dot) on ink with a glow,
   radar sweep and two faint sonar rings. Raster icons (iOS AppIcon + LaunchMark,
-  desktop `icon.png`/`tray.png`/`.icns`/`.ico`, `store-assets/crossdrop_icon.png`) come
+  desktop `icon.png`/`tray.png`/`.icns`/`.ico`, `store-assets/crossdrop_icon.png`, the F-Droid
+  `fastlane/metadata/android/en-US/images/icon.png`) come
   from `tools/icons/render_icons.py` (numpy + pillow; `iconutil` for `.icns`) — edit
   the script, don't hand-edit the PNGs. Android's adaptive icon is vector
   (`res/drawable/ic_launcher_*.xml`, same geometry, mark at 0.43 of the canvas)
@@ -1052,6 +1053,37 @@ row** (a failure resets the run; declines/cancels count neither way; camera/swit
 (`com.google.android.play:review`, ~nothing after R8; `ReviewPrompter`); iOS `AppStore.requestReview(in:)`. The ask counts the
 moment it is made (neither store says whether a sheet appeared). Desktop has none. Nothing is sent by us.
 
+**Play and FOSS builds** (no product flavours, so task names and output paths are the same for both): the review library is
+the app's only proprietary dependency and lives in `app/play.gradle.kts` (plain coordinates, not in the version catalog) with the
+real `ReviewPrompter` in `app/src/play/java`. `-Pcrossdrop.foss`, or a tree without `app/play.gradle.kts`, builds the FOSS app
+instead: `app/src/foss/java` has a `ReviewPrompter` with the same API that never asks. Default is Play. The FOSS APK is the one
+for GitHub releases, IzzyOnDroid and Obtainium; F-Droid builds it from source with `packaging/fdroid/com.crossdrop.yml`, which
+deletes `desktop`, `app/play.gradle.kts` and `app/src/play` (`settings.gradle.kts` only includes `:desktop` when its folder is
+there). Anything Google-only goes the same way (play script + `src/play`, stand-in in `src/foss`). APKs leave out AGP's
+encrypted dependency report (`dependenciesInfo.includeInApk = false`, scanners flag it); the bundle keeps it for Play. Store texts
+and graphics are in `fastlane/metadata/android/` (also what Play's listing upload sends); each release needs
+`en-US/changelogs/<versionCode>.txt` in the tagged commit for F-Droid. See `packaging/fdroid/README.md`.
+
+## Store channels beyond the big stores (Homebrew, apt, Flatpak, winget, F-Droid)
+
+Every one is fed by the same tag (`release.yml`); the packaging files live in `packaging/<channel>/` with a README each.
+
+- **Homebrew** (live from 0.14.1): `brew install --cask granturismo/tap/crossdrop`. Tap repo `GranTurismo/homebrew-tap`;
+  `publish-homebrew` renders `Casks/crossdrop.rb` with `tools/release/homebrew_cask.sh` from SHA256SUMS.txt and pushes it with
+  the `HOMEBREW_TAP_DEPLOY_KEY` deploy key (write access to the tap only). Homebrew's own cask list needs ≥75 stars.
+- **apt** (GitHub Pages, `apt-repo.yml`, see "Desktop (Linux)"): signing key fingerprint
+  `EC7A2FA290859D5447F4065E37C9117472DB2EF0`, only in the `APT_GPG_PRIVATE_KEY` secret (never rotate without telling users).
+  `tools/release/deb_widen_deps.sh` (desktop-linux.yml) makes the `.deb` accept the pre-t64 library names, so it installs on
+  Ubuntu 22.04 / Debian 12 / Mint 21 too (CI smoke-tests it on 22.04).
+- **Flatpak** (`packaging/flatpak`, app ID `dev.gtgroup.CrossDrop`): the release `.tar.gz` repackaged on the freedesktop
+  runtime; `flatpak.yml` builds it, runs Flathub's linter and a sandboxed start, and the bundle is attached to the release.
+  Flathub (once accepted) updates itself from GitHub releases via `x-checker-data`. In the sandbox there is no
+  `systemd-inhibit` (no keep-awake) and no `nmcli` (joining a CrossDrop Wi-Fi doesn't work); WM_CLASS is `com-crossdrop-MainKt`.
+- **winget** (`packaging/winget`): package `CrossDrop.CrossDrop`; `publish-winget` runs `komac update` once the first version
+  is in winget-pkgs and `WINGET_TOKEN` exists, otherwise it skips with a notice.
+- **F-Droid** (`packaging/fdroid`): builds from source with `-Pcrossdrop.foss`-equivalent `rm:` lines (see "Build / verify");
+  needs `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` in every tagged commit (`prepare` and `release.sh` check it).
+
 ## Wire protocol
 
 `[u32 BE len][u8 type][payload]`; HELLO/HELLO_ACK cleartext JSON, everything
@@ -1104,6 +1136,7 @@ backup batches use `OfferKind.BACKUP` and `FileMeta.key`. `TransferEvent.Complet
 ./gradlew :core:test            # JVM unit tests (crypto + loopback transfer)
 ./gradlew :app:assembleDebug    # debug APK
 ./gradlew :app:assembleRelease  # unsigned, minified — real size check
+./gradlew :app:assembleRelease -Pcrossdrop.foss   # the FOSS APK (no Google Play code; see "Rating prompt")
 ```
 
 Requires Android SDK at `~/Library/Android/sdk` (local.properties). Java 21 OK.
