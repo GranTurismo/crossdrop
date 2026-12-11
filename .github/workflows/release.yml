@@ -477,7 +477,7 @@ jobs:
           tools/release/homebrew_cask.sh "$VERSION" release-files/out/SHA256SUMS.txt > tap/Casks/crossdrop.rb
           cat tap/Casks/crossdrop.rb
           brew=/home/linuxbrew/.linuxbrew/bin/brew
-          if [ -x "$brew" ]; then "$brew" style --cask tap/Casks/crossdrop.rb; else echo "::warning::Homebrew isn't on this runner: style not checked"; fi
+          if [ -x "$brew" ]; then "$brew" style "$PWD/tap/Casks/crossdrop.rb"   # an absolute path: a relative one reads as a tap name; else echo "::warning::Homebrew isn't on this runner: style not checked"; fi
 
       - name: Push it to the tap
         if: needs.prepare.outputs.publish == 'true'
