@@ -1,0 +1,1 @@
+First version on F-Droid: built from source without any Google code. Send files, folders, text and links between your phones and computers over your own Wi-Fi, end-to-end encrypted, with no account and no cloud.
