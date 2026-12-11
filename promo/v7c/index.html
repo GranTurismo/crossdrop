@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>CrossDrop v7 Reel (3D set, real screens)</title>
+<style>
+@font-face { font-family: 'Sora'; src: url('fonts/Sora.woff2') format('woff2'); font-weight: 100 800; font-display: block; }
+@font-face { font-family: 'Inter'; src: url('fonts/Inter.woff2') format('woff2'); font-weight: 100 900; font-display: block; }
+:root { --ink: #06080C; --mint: #5CF2C0; --text: #FFFFFF; }
+html, body { margin: 0; background: #000; }
+#stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; font-family: Inter, sans-serif; color: var(--text); background: #000; }
+#film { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; display: block; }
+/* a little shade behind the text and at the edges; the footage stays bright */
+#topshade { position: absolute; left: 0; top: 0; width: 1080px; height: 620px; background: linear-gradient(180deg, rgba(0,0,0,.50) 0%, rgba(0,0,0,.30) 45%, rgba(0,0,0,0) 100%); }
+#vignette { position: absolute; inset: 0; background: radial-gradient(1250px 1500px at 50% 46%, rgba(0,0,0,0) 55%, rgba(0,0,0,.30) 100%); }
+.t { position: absolute; left: 0; width: 1080px; text-align: center; text-shadow: 0 3px 8px rgba(0,0,0,.55), 0 8px 34px rgba(0,0,0,.55); }
+#hook1 { top: 168px; font-weight: 850; font-size: 112px; letter-spacing: -3px; line-height: 1; }
+#hook1 .arrow { color: var(--mint); }
+#hook2 { top: 292px; font-weight: 750; font-size: 50px; letter-spacing: -0.5px; color: rgba(255,255,255,.94); }
+.pill { position: absolute; left: 540px; height: 84px; padding: 0 38px 0 16px; border-radius: 42px; display: flex; align-items: center; gap: 18px;
+  background: rgba(12,16,20,.86); box-shadow: 0 0 0 2.5px rgba(92,242,192,.7), 0 14px 40px rgba(0,0,0,.5); font-weight: 780; font-size: 46px; white-space: nowrap; }
+.pill .n { width: 56px; height: 56px; border-radius: 28px; background: var(--mint); color: #04130D; display: grid; place-items: center; font-size: 34px; font-weight: 850; }
+.pill svg { width: 40px; height: 40px; margin-left: 6px; }
+#step { top: 196px; }
+#done { top: 384px; height: 72px; font-size: 38px; padding: 0 32px 0 14px; gap: 12px; }
+#brand { top: 136px; display: flex; align-items: center; justify-content: center; gap: 24px; }
+#mark { width: 88px; height: 88px; border-radius: 50%; position: relative; flex: none; }
+#mark .ring { position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 0 0 8px var(--mint), 0 0 40px rgba(92,242,192,.5), 0 6px 24px rgba(0,0,0,.4); }
+#mark .dot { position: absolute; left: 50%; top: 50%; width: 32px; height: 32px; margin: -16px; border-radius: 50%; background: var(--mint); }
+#word { font-family: Sora; font-weight: 700; font-size: 108px; letter-spacing: -3px; line-height: 1; }
+#free { top: 268px; font-weight: 750; font-size: 39px; line-height: 1.2; white-space: nowrap; }
+#free b { color: var(--mint); font-weight: 850; }
+</style></head>
+<body>
+<div id="stage">
+  <svg width="0" height="0" style="position:absolute"><filter id="vblur" x="0" y="0" width="100%" height="100%"><feGaussianBlur id="vb" stdDeviation="0 0" edgeMode="duplicate"/></filter></svg>
+  <img id="film">
+  <div id="topshade"></div>
+  <div id="vignette"></div>
+  <div id="hook1" class="t">Android <span class="arrow">→</span> Mac</div>
+  <div id="hook2" class="t">No cable. No cloud. Just Wi‑Fi.</div>
+  <div id="done" class="pill"><svg viewBox="0 0 24 24" fill="none" stroke="#5CF2C0" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 12.5l5 5 10-11"/></svg><span>4 photos, full quality</span></div>
+  <div id="step" class="pill"><span class="n">1</span><span class="l">Tap your Mac</span></div>
+  <div id="brand" class="t"><div id="mark"><div class="ring"></div><div class="dot"></div></div><div id="word">CrossDrop</div></div>
+  <div id="free" class="t"><b>Free</b> · Android · iPhone · Mac · Windows · Linux</div>
+</div>
+<script src="js/timeline.js"></script>
+<script>
+'use strict';
+const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+const lerp = (a, b, u) => a + (b - a) * u;
+const ramp = (t, t0, t1) => clamp((t - t0) / (t1 - t0));
+const oCubic = u => 1 - (1 - u) ** 3;
+const oBack = u => { const s = 1.5; return 1 + (s + 1) * (u - 1) ** 3 + s * (u - 1) ** 2; };
+const $ = id => document.getElementById(id);
+const pad4 = n => String(n).padStart(4, '0');
+const NF = Math.round(DURATION * FPS);
+const FRAMES = new URLSearchParams(location.search).get('frames') || 'out/frames';
+
+const STEPS = [[EV.whip + 0.34, '1', 'Tap your Mac'], [EV.tapPhotos + 0.04, '2', 'Pick photos'], [EV.picks[3] + 0.16, '3', 'Done']];
+const STEP_END = EV.pull + 0.02;
+const BRAND = [EV.pull + 0.42, EV.launch - 0.02];   // the name and where to get it, once the camera has pulled back enough to clear the top
+const HOOK_IN = EV.launch + 0.06;                    // the hook is back before the loop point: frame 0 opens on it
+
+function op(el, v) { el.style.opacity = v.toFixed(3); el.style.visibility = v <= 0.001 ? 'hidden' : 'visible'; }
+const film = $('film');
+async function setFrame(f) {
+  const src = `${FRAMES}/${pad4(f)}.jpg`;
+  if (film.dataset.src === src) return;
+  film.dataset.src = src; film.src = src;
+  try { await film.decode(); } catch (e) { console.error('decode ' + src); }
+}
+
+async function seek(t) {
+  const f = ((Math.round(t * FPS) % NF) + NF) % NF;
+  const job = setFrame(f);
+
+  // the swing from the laptop down to the phone: smear it the way a camera would
+  const w = ramp(t, EV.whip + 0.02, EV.whip + 0.40);
+  const sd = w > 0 && w < 1 ? 58 * Math.sin(Math.PI * w) ** 1.6 : 0;
+  if (sd > 0.4) { $('vb').setAttribute('stdDeviation', `${(sd * 0.12).toFixed(2)} ${sd.toFixed(2)}`); film.style.filter = 'url(#vblur)'; }
+  else film.style.filter = 'none';
+
+  // hook: on screen at frame 0 (it came in just before the loop point), gone when the camera swings away
+  const hk = t >= HOOK_IN ? oCubic(ramp(t, HOOK_IN, HOOK_IN + 0.14)) : 1 - ramp(t, EV.whip - 0.12, EV.whip + 0.08);
+  const hy = t >= HOOK_IN ? 26 * (1 - hk) : -34 * (1 - hk);
+  op($('hook1'), hk); op($('hook2'), hk);
+  $('hook1').style.transform = $('hook2').style.transform = `translateY(${hy.toFixed(1)}px)`;
+  // "4 photos, full quality" once they have landed
+  const dn = t < EV.whip + 0.1 ? Math.min(ramp(t, EV.delivered + 0.10, EV.delivered + 0.34), 1 - ramp(t, EV.whip - 0.12, EV.whip + 0.08)) : 0;
+  const dEl = $('done'), dw = dEl.offsetWidth;
+  dEl.style.transformOrigin = `${dw / 2}px 50%`;
+  dEl.style.transform = `translateX(${-dw / 2}px) scale(${(0.7 + 0.3 * oBack(ramp(t, EV.delivered + 0.10, EV.delivered + 0.34))).toFixed(3)})`;
+  op(dEl, clamp(dn * 1.6));
+
+  // the three steps
+  let si = 0; STEPS.forEach((s, i) => { if (t >= s[0]) si = i; });
+  const pill = $('step');
+  if (pill.dataset.i !== String(si)) { pill.dataset.i = si; pill.querySelector('.n').textContent = STEPS[si][1]; pill.querySelector('.l').textContent = STEPS[si][2]; }
+  const pw = pill.offsetWidth;
+  const pop = oBack(ramp(t, STEPS[si][0], STEPS[si][0] + 0.24));
+  const pillOp = Math.min(ramp(t, STEPS[0][0], STEPS[0][0] + 0.12), 1 - ramp(t, STEP_END, STEP_END + 0.14));
+  pill.style.transformOrigin = `${pw / 2}px 50%`;
+  pill.style.transform = `translateX(${-pw / 2}px) scale(${(0.8 + 0.2 * pop).toFixed(3)})`;
+  op(pill, pillOp);
+
+  // brand
+  const b = Math.min(ramp(t, BRAND[0], BRAND[0] + 0.3), 1 - ramp(t, BRAND[1] - 0.16, BRAND[1]));
+  const bi = oCubic(ramp(t, BRAND[0], BRAND[0] + 0.3));
+  op($('brand'), b); $('brand').style.transform = `translateY(${(30 * (1 - bi)).toFixed(1)}px)`;
+  const b2 = Math.min(ramp(t, BRAND[0] + 0.14, BRAND[0] + 0.44), 1 - ramp(t, BRAND[1] - 0.16, BRAND[1]));
+  const bi2 = oCubic(ramp(t, BRAND[0] + 0.14, BRAND[0] + 0.44));
+  op($('free'), b2); $('free').style.transform = `translateY(${(30 * (1 - bi2)).toFixed(1)}px)`;
+  $('mark').style.transform = `scale(${(0.5 + 0.5 * oBack(ramp(t, BRAND[0], BRAND[0] + 0.36))).toFixed(3)})`;
+
+  await job;
+}
+window.seek = seek;
+(async () => {
+  await Promise.all([document.fonts.load('850 100px Inter'), document.fonts.load('750 40px Inter'), document.fonts.load('700 120px Sora')]);
+  await document.fonts.ready;
+  await seek(0);
+  window.__ready = true;
+})();
+</script>
+</body></html>

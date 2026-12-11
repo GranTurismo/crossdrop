@@ -109,3 +109,14 @@ tools/l10n/review/
 # Python bytecode caches
 __pycache__/
 *.pyc
+
+# ---------- Promo media (renders, recordings, frames, voice takes: local only, not in git) ----------
+promo/**/*.mp4
+promo/**/*.mov
+promo/**/*.wav
+promo/**/*.mp3
+promo/**/*.jpg
+promo/**/*.png
+promo/**/*.hdr
+promo/*/media/
+promo/*/node_modules
