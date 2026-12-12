@@ -48,6 +48,8 @@ struct QrShareScreen: View {
                         Text(tr("Scan with any camera — no app needed")).body(14, CD.textSecondary)
                             .multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.top, 6)
 
+                        ComputerCard(state: state)
+
                         HStack(spacing: 10) {
                             Text(state.url.replacingOccurrences(of: "http://", with: ""))
                                 .monoStyle(13, color: CD.textSecondary).lineLimit(1).truncationMode(.middle)
@@ -61,7 +63,7 @@ struct QrShareScreen: View {
 
                         FilesSummary(files: state.files)
 
-                        FootNote(tr("They need to be on this Wi-Fi. Without the secret link the page doesn't exist, and it stops working the moment you leave this screen.")
+                        FootNote(tr("They need to be on this Wi-Fi. Without the link or the code the page doesn't open, and it stops working the moment you leave this screen.")
                                  + (Platform.pausesInBackground ? " " + tr("Keep CrossDrop open while they download.") : ""))
                     }
                 }
@@ -74,6 +76,36 @@ struct QrShareScreen: View {
             .frame(maxWidth: 560)
             .padding(.horizontal, 16).padding(.top, 16).padding(.bottom, 22)
         }
+    }
+}
+
+/// A computer can't scan the QR: it types the short address in its browser, then the 6-digit code.
+private struct ComputerCard: View {
+    let state: QrShareManager.State
+
+    var body: some View {
+        GlassCard(radius: 22, fill: CD.glassLow, padding: .hv(16, 14), spacing: 12) {
+            Text(tr("On a computer?")).body(15, weight: .semibold)
+            if state.codeClosed {
+                Text(tr("Too many wrong codes were tried, so the code no longer works. Type the full link below instead."))
+                    .body(13, CD.amber).fixedSize(horizontal: false, vertical: true)
+            } else {
+                row(tr("Type in its browser"), Text(state.address).monoStyle(15, color: CD.textPrimary), spoken: state.address)
+                row(tr("Then enter the code"),
+                    Text(HttpShareServer.formatCode(state.code)).monoStyle(22, color: CD.accent),
+                    spoken: state.code.map(String.init).joined(separator: " "))
+            }
+        }
+    }
+
+    private func row(_ label: String, _ value: Text, spoken: String) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 12) {
+            Text(label).body(13, CD.textDim).fixedSize(horizontal: false, vertical: true)
+            Spacer(minLength: 0)
+            value.lineLimit(1).minimumScaleFactor(0.7).textSelection(.enabled)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label + ": " + spoken)
     }
 }
 

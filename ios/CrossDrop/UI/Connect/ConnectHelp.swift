@@ -147,7 +147,7 @@ struct ConnectGuideScreen: View {
 
                     SectionLabel(tr("The other person has no app?")).padding(.top, 4)
                     GlassCard(padding: .all(16)) {
-                        Text(tr("Once you're on the same network, tap Send to anyone on the radar. They scan the code and download the files in their browser. Nothing to install."))
+                        Text(tr("Once you're on the same network, tap Send to anyone on the radar. A phone scans the code, a computer types the short address shown under it, and the files download in the browser. Nothing to install."))
                             .body(13, CD.textSecondary).lineSpacing(3).fixedSize(horizontal: false, vertical: true)
                     }
 

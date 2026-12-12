@@ -34,6 +34,10 @@ searching.** The app already has more features than these users ever reach.
 
 ## 1. The other device needs nothing
 
+*Status 2026-12-13: the short address is built (branch `short-share`): "Send to anyone" shows `<ip>:8090` and a 6-digit
+code for computers, and the radar/help copy says it works on phones and computers. Still open: uploads from the computer
+into the inbox and install links on the page.*
+
 Someone installs CrossDrop on their phone and opens it. The radar is empty because their PC (or a friend's phone)
 doesn't run CrossDrop, and that's probably where most of the 61 % give up. Instead, the empty radar should say:
 

@@ -251,9 +251,12 @@ public final class TCPListener {
     public var port: Int { lock.lock(); defer { lock.unlock() }; return _port }
 
     /// Binds a dual-stack socket and accepts on a background thread. Restarts cleanly if already running.
-    public func start(onSocket: @escaping (TCPSocket, String) -> Void) throws {
+    /// `preferredPort` (0 = any) falls back to any free port when it is taken.
+    public func start(preferredPort: Int = 0, onSocket: @escaping (TCPSocket, String) -> Void) throws {
         stop()
-        let (s, boundPort) = try TCPListener.bind()
+        var bound: (Int32, Int)? = preferredPort > 0 ? try? TCPListener.bind(port: preferredPort) : nil
+        if bound == nil { bound = try TCPListener.bind(port: 0) }
+        let (s, boundPort) = bound!
         let g = Generation()
         lock.lock(); gen = g; _port = boundPort; lock.unlock()
         let t = Thread { [weak self] in
@@ -303,7 +306,7 @@ public final class TCPListener {
         lock.unlock()
     }
 
-    private static func bind() throws -> (Int32, Int) {
+    private static func bind(port: Int) throws -> (Int32, Int) {
         var one: Int32 = 1
         let sz = socklen_t(MemoryLayout<Int32>.size)
         // Prefer a dual-stack IPv6 socket; fall back to IPv4-only where IPv6 is unavailable.
@@ -315,7 +318,7 @@ public final class TCPListener {
             var addr = sockaddr_in6()
             addr.sin6_len = UInt8(MemoryLayout<sockaddr_in6>.size)
             addr.sin6_family = sa_family_t(AF_INET6)
-            addr.sin6_port = 0
+            addr.sin6_port = UInt16(port).bigEndian
             addr.sin6_addr = in6addr_any
             let rc = withUnsafePointer(to: &addr) {
                 $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { Darwin.bind(s6, $0, socklen_t(MemoryLayout<sockaddr_in6>.size)) }
@@ -336,6 +339,7 @@ public final class TCPListener {
         var a4 = sockaddr_in()
         a4.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
         a4.sin_family = sa_family_t(AF_INET)
+        a4.sin_port = UInt16(port).bigEndian
         a4.sin_addr.s_addr = INADDR_ANY.bigEndian
         let rc4 = withUnsafePointer(to: &a4) {
             $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { Darwin.bind(s4, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) }

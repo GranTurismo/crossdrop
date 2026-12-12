@@ -498,7 +498,7 @@ fun RadarScreen(
             kicker = tr("Share with"),
             title = tr("Anyone nearby"),
             icon = CdIcons.Qr,
-            meta = { MetaLine(lead = null, rest = tr("No app needed — they scan a QR code")) },
+            meta = { MetaLine(lead = null, rest = tr("No app needed: phones and computers")) },
             note = tr("They need to be on this Wi-Fi. The link is secret, and it stops working the moment you close the share screen."),
             onDismiss = { pickingAnyone = false; pendingAnyone = false },
             onPickMedia = {
@@ -613,7 +613,7 @@ private fun SendToAnyoneCard(onClick: () -> Unit) {
         ) { CdIcon(CdIcons.Qr, Accent, size = 24.dp) }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(tr("Send to anyone"), color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-            Text(tr("No app needed. They scan a QR code."), color = TextDim, fontSize = 12.sp)
+            Text(tr("No app needed. Works on phones and computers."), color = TextDim, fontSize = 12.sp)
         }
         Box(
             Modifier.size(40.dp).clip(CircleShape).background(Accent),

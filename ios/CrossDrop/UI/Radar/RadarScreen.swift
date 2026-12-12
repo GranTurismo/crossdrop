@@ -295,7 +295,7 @@ struct RadarScreen: View {
         }
         sheets.present {
             SendSheet(kicker: tr("Share with"), title: tr("Anyone nearby"), icon: CdIcons.qr,
-                      meta: MetaLine(lead: nil, rest: tr("No app needed — they scan a QR code")),
+                      meta: MetaLine(lead: nil, rest: tr("No app needed: phones and computers")),
                       note: tr("They need to be on this Wi-Fi. The link is secret, and it stops working the moment you close the share screen."),
                       onPickMedia: { _ in pick(peers: []) { showPhotos = true } },
                       onPickFiles: { _ in pick(peers: []) { showFiles = true } },
@@ -421,7 +421,7 @@ private struct SendToAnyoneCard: View {
                 IconTile(icon: CdIcons.qr, tint: CD.accent, bg: CD.accent.opacity(0.14), size: 46, radius: 16, iconSize: 24)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(tr("Send to anyone")).body(15, weight: .semibold)
-                    Text(tr("No app needed. They scan a QR code.")).body(12, CD.textDim).lineLimit(1).minimumScaleFactor(0.85)
+                    Text(tr("No app needed. Works on phones and computers.")).body(12, CD.textDim).lineLimit(1).minimumScaleFactor(0.85)
                 }
                 Spacer(minLength: 4)
                 CdIconView(CdIcons.arrowRight, color: CD.onAccent, size: 18)
@@ -435,7 +435,7 @@ private struct SendToAnyoneCard: View {
         }
         .buttonStyle(PressableStyle())
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(tr("Send to anyone. No app needed, they scan a QR code."))
+        .accessibilityLabel(tr("Send to anyone. No app needed, works on phones and computers."))
         .accessibilityAddTraits(.isButton)
         .pointerHover()
     }

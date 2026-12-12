@@ -1,6 +1,9 @@
 package com.crossdrop.core.share
 
 import com.crossdrop.core.transfer.OutgoingFile
+import com.crossdrop.core.vault.PinThrottle
+import com.crossdrop.core.vault.VaultFs.VaultError
+import com.crossdrop.core.vault.VaultHttp
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -11,6 +14,8 @@ import java.io.InputStream
 import java.io.OutputStream
 import java.net.ServerSocket
 import java.net.Socket
+import java.security.MessageDigest
+import java.security.SecureRandom
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
@@ -35,23 +40,36 @@ import java.util.zip.CRC32
  * A preview counts as a download: the photo's bytes did reach the other device.
  * Every response says nosniff, no-referrer (the token is in the URL) and files are CSP-sandboxed,
  * so a shared file can never run as a page under the share's address.
+ *
+ * **Short address** (when [code] is set): a computer can't scan the QR, and typing a 32-character token is a
+ * chore, so `GET /` (no token) also answers with a small page that asks for a 6-digit [code]
+ * (`/?code=482913`); the right code redirects to `/<token>/`. Guessing is braked like the drive's PIN
+ * ([PinThrottle]: 5 misses lock a client for a minute) and capped: after [MAX_CODE_MISSES] wrong codes in all,
+ * the code stops working for this share ([Stats.codeClosed]) and only the full link opens it, so the chance of
+ * guessing it stays at most 20 in a million. The page only answers a `Host` that is an address or a local name
+ * (DNS rebinding). Malformed codes (not 6 digits) are answered without counting. Swift twin: `HttpShareServer.swift`.
  */
 class HttpShareServer(
     private val files: List<OutgoingFile>,
     private val deviceName: String,
     private val token: String,
+    private val code: String? = null,
+    private val now: () -> Long = System::currentTimeMillis,
     private val onEvent: (Event) -> Unit = {},
 ) : Closeable {
 
-    enum class Event { CLIENT_CONNECTED, DOWNLOAD_STARTED, DOWNLOAD_DONE, DOWNLOAD_ABORTED }
+    enum class Event { CLIENT_CONNECTED, DOWNLOAD_STARTED, DOWNLOAD_DONE, DOWNLOAD_ABORTED, CODE_MISSED }
 
-    data class Stats(val downloadsStarted: Int, val downloadsDone: Int, val bytesServed: Long)
+    /** [codeClosed]: too many wrong codes were tried; the short address no longer opens the share. */
+    data class Stats(val downloadsStarted: Int, val downloadsDone: Int, val bytesServed: Long, val codeClosed: Boolean = false)
 
     var port: Int = 0; private set
 
     private val started = AtomicInteger()
     private val done = AtomicInteger()
     private val servedBytes = AtomicLong()
+    private val codeThrottle = PinThrottle(now)
+    private val codeMisses = AtomicInteger()
 
     private var listener: ServerSocket? = null
     private var acceptThread: Thread? = null
@@ -60,11 +78,14 @@ class HttpShareServer(
     }
     @Volatile private var running = false
 
-    fun stats() = Stats(started.get(), done.get(), servedBytes.get())
+    fun stats() = Stats(started.get(), done.get(), servedBytes.get(), code != null && codeMisses.get() >= MAX_CODE_MISSES)
 
-    fun start() {
+    /** [preferredPort] (e.g. [SHORT_PORT], so the short address is easy to type) falls back to any free port. */
+    fun start(preferredPort: Int = 0) {
         if (listener != null) return
-        val server = ServerSocket(0)
+        val server = if (preferredPort > 0) {
+            runCatching { ServerSocket(preferredPort) }.getOrElse { ServerSocket(0) }
+        } else ServerSocket(0)
         listener = server
         port = server.localPort
         running = true
@@ -102,8 +123,50 @@ class HttpShareServer(
                 respond(output, 405, "Method Not Allowed", "text/plain", ByteArray(0), headOnly = true)
                 return
             }
+            if (path == "/" && code != null) {
+                val host = parts.drop(1).firstOrNull { it.startsWith("host:", ignoreCase = true) }?.substringAfter(':')
+                if (host != null && !VaultHttp.hostAllowed(host)) { notFound(output, method == "HEAD"); return }
+                val sent = req[1].substringAfter('?', "").split('&')
+                    .firstOrNull { it.startsWith("code=") }?.removePrefix("code=")
+                codeEntry(sent?.let(::urlDecode), s.inetAddress?.hostAddress ?: "?", method == "HEAD", output)
+                return
+            }
             route(path, method == "HEAD", output)
         }
+    }
+
+    /** The short address: ask for the code, or check one and send the browser on to the share. */
+    private fun codeEntry(sent: String?, client: String, headOnly: Boolean, output: OutputStream) {
+        val expected = code ?: return notFound(output, headOnly)
+        // Any script's digits count, as their value: a Persian or Arabic keyboard types ۴۸۲ or ٤٨٢ (Swift twin agrees).
+        val digits = sent.orEmpty().mapNotNull { c -> Character.digit(c, 10).takeIf { it >= 0 }?.let { '0' + it } }
+            .joinToString("")
+        if (headOnly || sent == null || digits.isEmpty()) return codePage(output, 200, "OK", "", headOnly)
+        if (codeMisses.get() >= MAX_CODE_MISSES) return codePage(output, 403, "Forbidden", MSG_CLOSED, headOnly)
+        try {
+            codeThrottle.checkLocked(client)
+        } catch (_: VaultError) {
+            return codePage(output, 429, "Too Many Requests", MSG_LOCKED, headOnly)
+        }
+        if (digits.length != expected.length) return codePage(output, 400, "Bad Request", MSG_LENGTH, headOnly)
+        val ok = MessageDigest.isEqual(digits.toByteArray(), expected.toByteArray())
+        val counted = try { codeThrottle.record(client, ok) } catch (_: VaultError) {
+            return codePage(output, 429, "Too Many Requests", MSG_LOCKED, headOnly)
+        }
+        if (counted) {
+            respond(output, 303, "See Other", "text/plain", ByteArray(0), headOnly, extra = mapOf("Location" to "/$token/"))
+            return
+        }
+        val misses = codeMisses.incrementAndGet()
+        onEvent(Event.CODE_MISSED)
+        codePage(output, 403, "Forbidden", if (misses >= MAX_CODE_MISSES) MSG_CLOSED else MSG_WRONG, headOnly)
+    }
+
+    private fun codePage(output: OutputStream, status: Int, reason: String, message: String, headOnly: Boolean) {
+        val html = codeTemplate().replace("{{MESSAGE}}", message)
+            .replace("{{MESSAGE_CLASS}}", if (message.isEmpty()) "msg" else "msg on")
+        respond(output, status, reason, "text/html; charset=utf-8", html.toByteArray(Charsets.UTF_8), headOnly,
+            extra = mapOf("Content-Security-Policy" to CODE_PAGE_CSP))
     }
 
     private fun route(path: String, headOnly: Boolean, output: OutputStream) {
@@ -319,6 +382,10 @@ class HttpShareServer(
         (HttpShareServer::class.java.getResourceAsStream("/share.html")
             ?: error("share.html missing from classpath")).use { it.readBytes() }
 
+    private fun codeTemplate(): String =
+        (HttpShareServer::class.java.getResourceAsStream("/share-code.html")
+            ?: error("share-code.html missing from classpath")).use { String(it.readBytes(), Charsets.UTF_8) }
+
     private fun pump(input: InputStream, output: OutputStream, counter: AtomicLong): Long {
         val buf = ByteArray(CHUNK); var n: Int; var total = 0L
         while (input.read(buf).also { n = it } >= 0) {
@@ -360,6 +427,31 @@ class HttpShareServer(
         private const val ZIP64_LIMIT = 0xFFFF_FFFFL
         // no-referrer: the capability token lives in the URL and must not leak through a link.
         private const val SAFETY_HEADERS = "X-Content-Type-Options: nosniff\r\nReferrer-Policy: no-referrer\r\n"
+
+        /** The port the short address prefers (the drive has 8080). */
+        const val SHORT_PORT = 8090
+        const val CODE_LENGTH = 6
+        /** Wrong codes, in all, after which the short address stops opening this share. */
+        const val MAX_CODE_MISSES = 20
+
+        // The code page is English, like the share page. No script runs on it; the form is plain HTML.
+        private const val CODE_PAGE_CSP = "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'"
+        internal const val MSG_WRONG = "That code didn't work. Check the screen of the device that's sharing."
+        internal const val MSG_LENGTH = "The code has 6 digits."
+        internal const val MSG_LOCKED = "Too many wrong codes. Wait a minute, then try again."
+        internal const val MSG_CLOSED = "Too many wrong codes were tried, so this code no longer works. Type the full link shown on the sharing device instead."
+
+        private val random = SecureRandom()
+
+        /** 16 random bytes as hex: the capability token in the share's full link. */
+        fun newToken(): String = ByteArray(16).also { random.nextBytes(it) }.joinToString("") { "%02x".format(it) }
+
+        /** A random [CODE_LENGTH]-digit code (leading zeros allowed). */
+        fun newCode(): String = (1..CODE_LENGTH).joinToString("") { random.nextInt(10).toString() }
+
+        /** "482913" → "482 913", easier to read off a screen. */
+        fun formatCode(code: String): String =
+            if (code.length == CODE_LENGTH) code.substring(0, 3) + " " + code.substring(3) else code
 
         private val PREVIEW_TYPES = setOf(
             "image/jpeg", "image/png", "image/gif", "image/webp", "image/heic", "image/heif", "image/avif",

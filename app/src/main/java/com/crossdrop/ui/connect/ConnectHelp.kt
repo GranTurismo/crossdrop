@@ -167,7 +167,7 @@ fun ConnectGuideScreen(
                 SectionLabel(tr("The other person has no app?"), Modifier.padding(top = 4.dp))
                 GlassCard(contentPadding = PaddingValues(16.dp)) {
                     Text(
-                        tr("Once you're on the same network, tap Send to anyone on the radar. They scan the code and download the files in their browser. Nothing to install."),
+                        tr("Once you're on the same network, tap Send to anyone on the radar. A phone scans the code, a computer types the short address shown under it, and the files download in the browser. Nothing to install."),
                         color = TextSecondary, fontSize = 13.sp, lineHeight = 19.sp,
                     )
                 }
