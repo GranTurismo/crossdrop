@@ -1,22 +1,27 @@
 name: App Store listing
 
-# Reads (show) or updates (set) the App Store text of the rejected/draft version through tools/release/appstore_listing.py.
-# "show" only prints. "set" without "apply" only prints what would change; with "apply" it writes
-# store-assets/appstore/<locale>/{description,promotional_text,keywords}.txt into App Store Connect.
-# Afterwards run "App Store submit" (submit on) to send the version to review again.
+# Reads (show, reviews) or updates (prepare, set) the App Store page through tools/release/appstore_listing.py (its header says
+# what Apple lets us change when). "set" without "apply" only prints what would change; with "apply" it writes
+# store-assets/appstore/<locale>/ (name, subtitle, description, promotional text, keywords, screenshots) into App Store Connect.
+# "prepare" makes a draft of the next iPhone/iPad version, so the name, text and screenshots can change before a release; the
+# release's App Store step then submits that draft. For a rejected version: "set" with apply, then "App Store submit".
 
 on:
   workflow_dispatch:
     inputs:
       action:
-        description: "show = print the live listing; reviews = list review submissions; set = write the files in store-assets/appstore"
+        description: "show = print the listing; reviews = list review submissions; prepare = make a draft of the next version; set = write store-assets/appstore"
         type: choice
-        options: [show, reviews, set]
+        options: [show, reviews, prepare, set]
         default: show
       apply:
         description: "With set: really write (off = print what would change)"
         type: boolean
         default: false
+      version:
+        description: "With prepare: the draft's version (the next release renames it to its own)"
+        type: string
+        default: ""
 
 permissions:
   contents: read
@@ -30,6 +35,7 @@ jobs:
       APPSTORE_KEY_ID: ${{ secrets.APPSTORE_KEY_ID }}
       APPSTORE_ISSUER_ID: ${{ secrets.APPSTORE_ISSUER_ID }}
       APPSTORE_KEY_P8: ${{ secrets.APPSTORE_KEY_P8 }}
+      VERSION: ${{ inputs.version }}
     steps:
       - uses: actions/checkout@v4
       - name: Run
@@ -43,6 +49,9 @@ jobs:
           if [ "${{ inputs.action }}" = set ]; then
             args+=(--dir store-assets/appstore)
             [ "${{ inputs.apply }}" = true ] && args+=(--apply)
+          elif [ "${{ inputs.action }}" = prepare ]; then
+            [ -n "$VERSION" ] || { echo "::error::prepare needs a version"; exit 1; }
+            args+=(--version "$VERSION")
           fi
           ASC_KEY_ID="$APPSTORE_KEY_ID" ASC_ISSUER_ID="$APPSTORE_ISSUER_ID" ASC_KEY_PATH="$KEY" \
             python3 tools/release/appstore_listing.py "${args[@]}"
