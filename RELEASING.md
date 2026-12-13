@@ -140,6 +140,14 @@ Set up 2026-11-17, nothing in the repository holds a certificate or a provisioni
   *without* failing the release: the builds stay uploaded, `release.sh` says "NOT submitted", you fix it in App Store
   Connect and run **Actions -> App Store submit** (version, build, notes folder, "submit" on; with it off the workflow only
   reads and prints the state). Apple's own review then takes about a day.
+- **The App Store page itself** (name, subtitle, description, keywords, promotional text, screenshots) lives in
+  `store-assets/appstore/<locale>/` and is written by **Actions -> App Store listing** (`tools/release/appstore_listing.py`;
+  `set` without "apply" prints what would change). Apple only takes the name, subtitle, description, keywords and
+  screenshots on a version that is still editable, so run `prepare` first: it makes a draft of the next iPhone/iPad
+  version, `set` fills it, and the next release's `appstore_review` job renames that draft to the release's version and
+  submits it, page changes included. The promotional text changes at any time, on the live page. The name and subtitle
+  are shared with the Mac page. Only English (en-US) exists on the App Store page so far; the other folders are skipped
+  until their language is added in App Store Connect.
 - **It skips itself** (with a notice) when `ios/project.yml` still has the same `CURRENT_PROJECT_VERSION` as the previous
   release, because App Store Connect refuses a build number it has seen. To ship an Apple update, bump
   `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION` there before tagging (last uploaded and submitted: 1.4.0, build 5).
