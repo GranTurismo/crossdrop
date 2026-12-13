@@ -1,1 +1,1 @@
-transfer photos,file transfer,share files,wifi,nearby,local,private,send,qr,webdav,drive,offline
+transfer,share,video,laptop,computer,wireless,wifi,nearby,local,private,offline,qr,drive,move,image
