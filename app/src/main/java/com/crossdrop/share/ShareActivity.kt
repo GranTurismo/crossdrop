@@ -296,7 +296,7 @@ private fun ShareSheet(
                             CdIcon(CdIcons.Qr, Accent, size = 22.dp)
                             Column(Modifier.weight(1f)) {
                                 Text(tr("Send to anyone"), color = TextPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                                Text(tr("No app needed — they scan a QR code"), color = TextDim, fontSize = 12.sp)
+                                Text(tr("No app needed: phones and computers"), color = TextDim, fontSize = 12.sp)
                             }
                             CdIcon(CdIcons.ChevronRight, TextDim, size = 18.dp)
                         }

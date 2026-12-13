@@ -12,13 +12,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-import java.security.SecureRandom
 
 /**
  * Owns the "send to anyone" session: an [HttpShareServer] plus the UI state
  * driving the QR overlay. The receiver needs nothing but a browser — the QR
  * encodes a capability URL (`http://<wifi-ip>:<port>/<token>/`) that is both
- * the address and the secret.
+ * the address and the secret. Another computer, which can't scan, types the
+ * short [State.address] instead and then the 6-digit [State.code].
  */
 class QrShareManager(
     private val scope: CoroutineScope,
@@ -29,6 +29,11 @@ class QrShareManager(
         val url: String,
         val deviceName: String,
         val files: List<FileMeta>,
+        /** `<ip>:<port>`: what a computer types; it then asks for [code]. */
+        val address: String = "",
+        val code: String = "",
+        /** Too many wrong codes were tried: only the full [url] opens the share now. */
+        val codeClosed: Boolean = false,
         val connected: Boolean = false,
         val downloadsStarted: Int = 0,
         val downloadsDone: Int = 0,
@@ -59,19 +64,19 @@ class QrShareManager(
             Log.w(TAG, "no usable IPv4 — not on Wi-Fi?")
             return
         }
-        val token = ByteArray(16).also { SecureRandom().nextBytes(it) }
-            .joinToString("") { "%02x".format(it) }
-        val srv = HttpShareServer(files, deviceName(), token) { ev ->
+        val token = HttpShareServer.newToken()
+        val code = HttpShareServer.newCode()
+        val srv = HttpShareServer(files, deviceName(), token, code = code) { ev ->
             if (ev == HttpShareServer.Event.CLIENT_CONNECTED) clientSeen = true
             refresh()
         }
-        runCatching { srv.start() }.onFailure {
+        runCatching { srv.start(HttpShareServer.SHORT_PORT) }.onFailure {
             Log.w(TAG, "share server failed to bind", it); return
         }
         server = srv
         val url = "http://$ip:${srv.port}/$token/"
         Log.i(TAG, "share up at $url")
-        _state.value = State(url, deviceName(), files.map { it.meta })
+        _state.value = State(url, deviceName(), files.map { it.meta }, address = "$ip:${srv.port}", code = code)
         pollJob = scope.launch {
             while (isActive) { delay(1_000); refresh() }
         }
@@ -85,6 +90,7 @@ class QrShareManager(
             downloadsStarted = s.downloadsStarted,
             downloadsDone = s.downloadsDone,
             bytesServed = s.bytesServed,
+            codeClosed = s.codeClosed,
         )
     }
 

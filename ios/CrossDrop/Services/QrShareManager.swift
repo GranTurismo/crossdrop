@@ -5,13 +5,20 @@ import UniformTypeIdentifiers
 
 /// Owns the "send to anyone" session: an `HttpShareServer` plus the UI state driving the QR overlay.
 /// The receiver needs nothing but a browser — the QR encodes a capability URL
-/// (`http://<wifi-ip>:<port>/<token>/`) that is both the address and the secret.
+/// (`http://<wifi-ip>:<port>/<token>/`) that is both the address and the secret. A computer, which can't
+/// scan, types the short `address` (`<wifi-ip>:<port>`, port 8090 when free) and then the 6-digit `code`.
 @MainActor
 final class QrShareManager: ObservableObject {
     struct State: Equatable {
         var url: String
+        /// The short address a computer types: `<wifi-ip>:<port>`.
+        var address: String
+        /// The 6 digits the short address asks for (`HttpShareServer.formatCode` groups them for display).
+        var code: String
         var deviceName: String
         var files: [FileMeta]
+        /// Too many wrong codes were tried: only the full link opens the share now.
+        var codeClosed = false
         var connected = false
         var downloadsStarted = 0
         var downloadsDone = 0
@@ -64,23 +71,24 @@ final class QrShareManager: ObservableObject {
 
     private func launch(_ files: [OutgoingFile]) {
         guard let ip = LocalIp.wifiIPv4() else { fail(tr("Not on Wi-Fi — connect to a network to share")); return }
-        var bytes = [UInt8](repeating: 0, count: 16)
-        _ = SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes)
-        let token = bytes.map { String(format: "%02x", $0) }.joined()
+        let token = HttpShareServer.newToken()
+        let code = HttpShareServer.newCode()
 
-        let srv = HttpShareServer(files: files, deviceName: deviceName(), token: token) { [weak self] event in
+        let srv = HttpShareServer(files: files, deviceName: deviceName(), token: token, code: code) { [weak self] event in
             DispatchQueue.main.async {
                 if event == .clientConnected, Date() > (self?.probeUntil ?? .distantPast) { self?.clientSeen = true }
                 self?.refresh()
             }
         }
-        do { try srv.start() } catch { fail(tr("Could not start sharing: {0}", String(describing: error))); return }
+        do { try srv.start(preferredPort: HttpShareServer.shortPort) } catch { fail(tr("Could not start sharing: {0}", String(describing: error))); return }
         server = srv
         let url = "http://\(ip):\(srv.port)/\(token)/"
+        let address = "\(ip):\(srv.port)"
         #if DEBUG
-        NSLog("CrossDrop share up at %@", url)      // the URL is the secret — never log it in release builds
+        // The URL and the code are the secret — never log them in release builds.
+        NSLog("CrossDrop share up at %@ (short address %@, code %@)", url, address, code)
         #endif
-        state = State(url: url, deviceName: deviceName(), files: files.map { $0.meta })
+        state = State(url: url, address: address, code: code, deviceName: deviceName(), files: files.map { $0.meta })
 
         KeepAwake.shared.acquire("share")      // also keeps the QR on screen
         poll = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
@@ -95,6 +103,7 @@ final class QrShareManager: ObservableObject {
         state?.downloadsStarted = s.downloadsStarted
         state?.downloadsDone = s.downloadsDone
         state?.bytesServed = s.bytesServed
+        state?.codeClosed = s.codeClosed
     }
 
     func stop() {

@@ -47,6 +47,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.crossdrop.core.i18n.tr
+import com.crossdrop.ui.theme.Amber
+import com.crossdrop.core.share.HttpShareServer
 import com.crossdrop.core.i18n.trPlural
 import com.crossdrop.net.QrShareManager
 import com.crossdrop.ui.BackHeader
@@ -112,6 +114,7 @@ fun QrShareScreen(
                     tr("Scan with any camera — no app needed"), color = TextSecondary, fontSize = 14.sp,
                     textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
                 )
+                if (state.code.isNotEmpty()) ComputerCard(state)
 
                 // link + copy
                 Row(
@@ -131,7 +134,7 @@ fun QrShareScreen(
                 FilesSummary(state)
 
                 FootNote(
-                    tr("They need to be on this Wi-Fi. Without the secret link the page doesn't exist, and it stops working the moment you leave this screen."),
+                    tr("They need to be on this Wi-Fi. Without the link or the code the page doesn't open, and it stops working the moment you leave this screen."),
                 )
             }
             Spacer(Modifier.height(16.dp))
@@ -182,6 +185,42 @@ private fun StepStrip(step: Int, state: QrShareManager.State) {
                 }
             }
         }
+    }
+}
+
+/**
+ * For a computer, which can't scan: the short address to type into its browser and the code that page asks for.
+ * Once too many wrong codes were tried the code stops working, and the card says to type the full link instead.
+ */
+@Composable
+private fun ComputerCard(state: QrShareManager.State) {
+    GlassCard(
+        Modifier.fillMaxWidth(), radius = 22.dp,
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(tr("On a computer?"), color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            if (state.codeClosed) {
+                Text(
+                    tr("Too many wrong codes were tried, so the code no longer works. Type the full link below instead."),
+                    color = Amber, fontSize = 13.sp, lineHeight = 18.sp,
+                )
+            } else {
+                ComputerRow(tr("Type in its browser"), state.address, monoStyle(16, TextPrimary))
+                ComputerRow(tr("Then enter the code"), HttpShareServer.formatCode(state.code), monoStyle(22, Accent))
+            }
+        }
+    }
+}
+
+@Composable
+private fun ComputerRow(label: String, value: String, style: androidx.compose.ui.text.TextStyle) {
+    Row(
+        Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, color = TextDim, fontSize = 13.sp, modifier = Modifier.weight(1f).padding(end = 10.dp))
+        Text(value, style = style, maxLines = 1)
     }
 }
 

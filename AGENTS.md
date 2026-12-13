@@ -142,6 +142,16 @@ mask) — verified by ZXing decode in test-scope tests (ZXing is NOT a shipped
 dep). Shares record history as peerName "browser share" on stop. `LocalIp`
 chooses wlan*/ap* IPv4 for the URL.
 
+**Short address for computers** (a computer can't scan): the share prefers port 8090 (`HttpShareServer.SHORT_PORT`,
+any free port if taken) and the screen's "On a computer?" card shows `<ip>:<port>` plus a 6-digit code
+(`HttpShareServer.newCode`). `GET /` (no token) serves `share-code.html` (no script, strict CSP); `/?code=…` with the
+right code answers 303 to `/<token>/`. Digits of any script count by value (Persian/Arabic keyboards). Guessing is braked
+by `PinThrottle` (5 misses lock a client for a minute) and capped: 20 wrong codes in all and the code stops working for
+that share (`Stats.codeClosed`; the card then says to type the full link). Wrong-length codes don't count; the page only
+answers a `Host` that is an address or local name (`VaultHttp.hostAllowed`, DNS rebinding). A share started without a code
+has no `/` page. Swift twin: `HttpShareServer.swift` + `ShareCodeHtml.swift` (byte-identical copy of the page, checked by
+`ShareCodeTests`). Tests: `ShareCodeTest` (core), `ShareCodeTests` (Swift).
+
 Photos show as pictures in the page: `v/<i>` serves a file inline, only for `HttpShareServer.previewType`
 (raster types from a fixed list, decided by MIME or extension, never SVG/HTML; the sender's MIME isn't echoed), and
 the manifest's `view` flag tells the page which files those are. On an iPhone the page says "press and hold a photo to

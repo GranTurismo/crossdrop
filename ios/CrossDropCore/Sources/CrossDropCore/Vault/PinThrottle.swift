@@ -17,8 +17,12 @@ final class PinThrottle {
     private var entries: [String: Entry] = [:]
     private var globalMisses: [Int64] = []
     private var globalLockedUntil: Int64 = 0
+    private let clock: () -> Int64
 
-    private func nowMs() -> Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
+    /// `now` (milliseconds) is injectable for tests; the default is the wall clock.
+    init(now: @escaping () -> Int64 = { Int64(Date().timeIntervalSince1970 * 1000) }) { clock = now }
+
+    private func nowMs() -> Int64 { clock() }
 
     /// Normalised client key: scope id dropped, IPv4-mapped IPv6 → IPv4, other IPv6 → /64.
     static func key(for ip: String) -> String {

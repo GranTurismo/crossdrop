@@ -13,15 +13,43 @@ import Foundation
 ///   GET /<token>/v/<i>          photo i shown in the page (inline, only for `previewType` images); 404 otherwise
 ///   GET /<token>/all.zip        all files as an uncompressed ZIP
 /// A preview counts as a download (the photo's bytes did reach the other device).
+///
+/// **Short address** (when `code` is set): a computer can't scan the QR, and typing a 32-character token is a
+/// chore, so `GET /` (no token) also answers with a small page that asks for a 6-digit `code`
+/// (`/?code=482913`); the right code redirects to `/<token>/`. Guessing is braked like the drive's PIN
+/// (`PinThrottle`: 5 misses lock a client for a minute) and capped: after `maxCodeMisses` wrong codes in all,
+/// the code stops working for this share (`Stats.codeClosed`) and only the full link opens it, so the chance of
+/// guessing it stays at most 20 in a million. The page only answers a `Host` that is an address or a local name
+/// (DNS rebinding). Malformed codes (not 6 digits) are answered without counting. Kotlin twin: `HttpShareServer.kt`.
 public final class HttpShareServer {
-    public enum Event { case clientConnected, downloadStarted, downloadDone, downloadAborted }
-    public struct Stats { public let downloadsStarted: Int; public let downloadsDone: Int; public let bytesServed: Int64 }
+    public enum Event { case clientConnected, downloadStarted, downloadDone, downloadAborted, codeMissed }
+    /// `codeClosed`: too many wrong codes were tried; the short address no longer opens the share.
+    public struct Stats {
+        public let downloadsStarted: Int; public let downloadsDone: Int; public let bytesServed: Int64
+        public let codeClosed: Bool
+    }
+
+    /// The port the short address prefers (the drive has 8080).
+    public static let shortPort = 8090
+    public static let codeLength = 6
+    /// Wrong codes, in all, after which the short address stops opening this share.
+    public static let maxCodeMisses = 20
+
+    // The code page is English, like the share page. No script runs on it; the form is plain HTML.
+    static let codePageCsp = "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'"
+    static let msgWrong = "That code didn't work. Check the screen of the device that's sharing."
+    static let msgLength = "The code has 6 digits."
+    static let msgLocked = "Too many wrong codes. Wait a minute, then try again."
+    static let msgClosed = "Too many wrong codes were tried, so this code no longer works. Type the full link shown on the sharing device instead."
 
     public private(set) var port: Int = 0
 
     private let files: [OutgoingFile]
     private let deviceName: String
     private let token: String
+    private let code: String?
+    private let codeThrottle: PinThrottle
+    private var codeMisses = 0          // guarded by `lock`
     private let onEvent: (Event) -> Void
 
     private let listener = TCPListener()
@@ -43,18 +71,31 @@ public final class HttpShareServer {
     private static let zip64Limit: Int64 = 0xFFFF_FFFF
     private static let zipMaxEntries = 65_535
 
-    public init(files: [OutgoingFile], deviceName: String, token: String, onEvent: @escaping (Event) -> Void = { _ in }) {
-        self.files = files; self.deviceName = deviceName; self.token = token; self.onEvent = onEvent
+    /// `code` (see `newCode()`) turns on the short address; nil keeps it off (`GET /` is 404).
+    public convenience init(files: [OutgoingFile], deviceName: String, token: String, code: String? = nil,
+                            onEvent: @escaping (Event) -> Void = { _ in }) {
+        self.init(files: files, deviceName: deviceName, token: token, code: code,
+                  clock: { Int64(Date().timeIntervalSince1970 * 1000) }, onEvent: onEvent)
+    }
+
+    /// `clock` (milliseconds) is injectable for tests.
+    init(files: [OutgoingFile], deviceName: String, token: String, code: String?, clock: @escaping () -> Int64,
+         onEvent: @escaping (Event) -> Void = { _ in }) {
+        self.files = files; self.deviceName = deviceName; self.token = token; self.code = code
+        self.codeThrottle = PinThrottle(now: clock)
+        self.onEvent = onEvent
     }
 
     public func stats() -> Stats {
         lock.lock(); defer { lock.unlock() }
-        return Stats(downloadsStarted: started, downloadsDone: done, bytesServed: served)
+        return Stats(downloadsStarted: started, downloadsDone: done, bytesServed: served,
+                     codeClosed: code != nil && codeMisses >= Self.maxCodeMisses)
     }
 
-    public func start() throws {
+    /// `preferredPort` (e.g. `shortPort`, so the short address is easy to type) falls back to any free port.
+    public func start(preferredPort: Int = 0) throws {
         guard !running else { return }
-        try listener.start { [weak self] socket, ip in
+        try listener.start(preferredPort: preferredPort) { [weak self] socket, ip in
             guard let self else { socket.close(); return }
             self.lock.lock()
             let full = self.open.count >= Self.maxConnections || (self.perIp[ip] ?? 0) >= Self.maxConnectionsPerIp
@@ -62,7 +103,7 @@ public final class HttpShareServer {
             self.lock.unlock()
             if full { socket.close(); return }
             let t = Thread { [weak self] in
-                self?.handle(socket)
+                self?.handle(socket, client: ip)
                 if let self {
                     self.lock.lock()
                     self.open[socket.fd] = nil
@@ -88,18 +129,66 @@ public final class HttpShareServer {
 
     // MARK: requests
 
-    private func handle(_ socket: TCPSocket) {
+    private func handle(_ socket: TCPSocket, client: String) {
         guard let head = try? readHead(socket) else { return }
-        let reqLine = head.components(separatedBy: "\r\n")[0].split(separator: " ", omittingEmptySubsequences: true)
+        let lines = head.components(separatedBy: "\r\n")
+        let reqLine = lines[0].split(separator: " ", omittingEmptySubsequences: true)
         guard reqLine.count >= 2 else { return }
         let method = reqLine[0].uppercased()
-        let rawPath = String(reqLine[1]).split(separator: "?", maxSplits: 1, omittingEmptySubsequences: false).first.map(String.init) ?? ""
+        let target = String(reqLine[1]).split(separator: "?", maxSplits: 1, omittingEmptySubsequences: false).map(String.init)
+        let rawPath = target.first ?? ""
         let path = HttpShareServer.urlDecode(rawPath)
         if method != "GET" && method != "HEAD" {
             try? respond(socket, 405, "Method Not Allowed", "text/plain", [], true)
             return
         }
+        if path == "/", code != nil {
+            let host = lines.dropFirst().first { $0.lowercased().hasPrefix("host:") }.map { String($0.dropFirst("host:".count)) }
+            if let host, !VaultHttp.hostAllowed(host) { try? notFound(socket, method == "HEAD"); return }
+            let query = target.count > 1 ? target[1] : ""
+            let sent = query.split(separator: "&", omittingEmptySubsequences: false)
+                .first { $0.hasPrefix("code=") }.map { HttpShareServer.urlDecode(String($0.dropFirst("code=".count))) }
+            try? codeEntry(sent, client: client, headOnly: method == "HEAD", socket)
+            return
+        }
         try? route(path, method == "HEAD", socket)
+    }
+
+    /// The short address: ask for the code, or check one and send the browser on to the share.
+    private func codeEntry(_ sent: String?, client: String, headOnly: Bool, _ out: TCPSocket) throws {
+        guard let expected = code else { return try notFound(out, headOnly) }
+        // Any script's digits count, as their value: a Persian or Arabic keyboard types ۴۸۲ or ٤٨٢ (like Kotlin's
+        // `Character.digit(c, 10)`; the twins must agree on what counts as a guess).
+        let digits = String((sent ?? "").unicodeScalars.compactMap { s -> Character? in
+            guard s.properties.generalCategory == .decimalNumber, let v = s.properties.numericValue,
+                  v >= 0, v <= 9 else { return nil }
+            return Character(String(Int(v)))
+        })
+        if headOnly || sent == nil || digits.isEmpty { return try codePage(out, 200, "OK", "", headOnly) }
+        lock.lock(); let closed = codeMisses >= Self.maxCodeMisses; lock.unlock()
+        if closed { return try codePage(out, 403, "Forbidden", Self.msgClosed, headOnly) }
+        do { try codeThrottle.checkLocked(client) } catch {
+            return try codePage(out, 429, "Too Many Requests", Self.msgLocked, headOnly)
+        }
+        if digits.count != expected.count { return try codePage(out, 400, "Bad Request", Self.msgLength, headOnly) }
+        let ok = VaultWire.constantTimeEqual(Array(digits.utf8), Array(expected.utf8))
+        let counted: Bool
+        do { counted = try codeThrottle.record(client, ok: ok) } catch {
+            return try codePage(out, 429, "Too Many Requests", Self.msgLocked, headOnly)
+        }
+        if counted {
+            return try respond(out, 303, "See Other", "text/plain", [], headOnly, extra: [("Location", "/\(token)/")])
+        }
+        lock.lock(); codeMisses += 1; let misses = codeMisses; lock.unlock()
+        onEvent(.codeMissed)
+        try codePage(out, 403, "Forbidden", misses >= Self.maxCodeMisses ? Self.msgClosed : Self.msgWrong, headOnly)
+    }
+
+    private func codePage(_ out: TCPSocket, _ status: Int, _ reason: String, _ message: String, _ headOnly: Bool) throws {
+        let html = ShareCodeHtml.page.replacingOccurrences(of: "{{MESSAGE}}", with: message)
+            .replacingOccurrences(of: "{{MESSAGE_CLASS}}", with: message.isEmpty ? "msg" : "msg on")
+        try respond(out, status, reason, "text/html; charset=utf-8", Array(html.utf8), headOnly,
+                    extra: [("Content-Security-Policy", Self.codePageCsp)])
     }
 
     private func route(_ path: String, _ headOnly: Bool, _ out: TCPSocket) throws {
@@ -241,6 +330,26 @@ public final class HttpShareServer {
     }
 
     // MARK: util
+
+    /// 16 random bytes as hex: the capability token in the share's full link.
+    public static func newToken() -> String {
+        var bytes = [UInt8](repeating: 0, count: 16)
+        var g = SystemRandomNumberGenerator()
+        for i in bytes.indices { bytes[i] = UInt8.random(in: 0...255, using: &g) }
+        return bytes.map { String(format: "%02x", $0) }.joined()
+    }
+
+    /// A random `codeLength`-digit code (leading zeros allowed).
+    public static func newCode() -> String {
+        var g = SystemRandomNumberGenerator()
+        return (0..<codeLength).map { _ in String(Int.random(in: 0...9, using: &g)) }.joined()
+    }
+
+    /// "482913" → "482 913", easier to read off a screen.
+    public static func formatCode(_ code: String) -> String {
+        guard code.count == codeLength else { return code }
+        return String(code.prefix(3)) + " " + String(code.dropFirst(3))
+    }
 
     /// Classic (non-zip64) archives cap entries at 65 535 and every offset/size at 4 GiB — and the
     /// *running offset* counts, not just each file: three 2 GiB files wrap the third entry's
