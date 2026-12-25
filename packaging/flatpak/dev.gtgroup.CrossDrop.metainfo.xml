@@ -6,7 +6,7 @@
   <project_license>Apache-2.0</project_license>
 
   <name>CrossDrop</name>
-  <summary>Send files to nearby devices</summary>
+  <summary>Send files to and from your phone</summary>
   <developer id="dev.gtgroup">
     <name>CrossDrop</name>
   </developer>

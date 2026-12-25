@@ -1,7 +1,7 @@
 {
   "name": "CrossDrop",
   "short_name": "CrossDrop",
-  "description": "Free file sharing between Android, iPhone, iPad, Mac, Windows and Linux over your own Wi-Fi.",
+  "description": "Send files between your phone and your computer over your own Wi-Fi.",
   "start_url": "/",
   "display": "browser",
   "background_color": "#06080C",
