@@ -770,6 +770,11 @@ once the computer has re-checked the files. Backups are phone → computer only 
   (`core/backup/BackupIndex`, `support/backup-<pair id>.json`): key → path, size, root; the same bytes are stored once (even within one
   batch); `verify` refuses paths outside the folder. The phone folder name is fixed at the first backup (prefs `backup_folder_<id>`), so renaming the
   phone doesn't start a new one. History gets one "Phone backup" line per phone per day (`HistoryStore.addBackup`).
+- **One batch of a phone at a time.** All its batches share one pool of received pieces, and after a photo that can't be read the phone
+  offers a smaller batch at once, while the computer may still be putting the failed one together (its tidying up then deleted pieces
+  the new one was about to use: "Lost the connection", first seen on the Linux CI runner). So `TransferHub.decideBackup` waits for the
+  pairing's last batch to end, 2 s, then hangs up on it (a phone that left the Wi-Fi without a word); never cancels it, since a batch that
+  arrived whole must still be filed. Swift twin: `BackupTurns`. The inbox pool has no such guard for two devices sending at once.
 - **What arrived is never dropped.** The phone counts an item as safe the moment its batch completes, *before* the computer files it. So:
   a batch the computer can't store is refused up front (`BackupReceiver.refusal`: folder not writable or not enough space →
   `DeclineReason.STORAGE`, and the phone says why); a batch's staging folder is named by its content and only removed once every

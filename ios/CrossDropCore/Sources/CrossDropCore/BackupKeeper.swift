@@ -338,6 +338,42 @@ public final class BackupKeeper: @unchecked Sendable {
     private static let keepFor: TimeInterval = 14 * 86_400
 }
 
+/// A phone sends one backup batch at a time, so when the next one is offered the last is over for the phone. Here it may still be
+/// putting a photo together, or hang on a connection that died without a word. Both use the same received pieces, so the next one
+/// waits for the last to finish, then hangs up on it. It is never cancelled: a batch that did arrive whole must still be filed.
+/// (Kotlin twin: `TransferHub.waitFor`.)
+public final class BackupTurns: @unchecked Sendable {
+    public final class Turn: @unchecked Sendable {
+        fileprivate let hangUp: () -> Void
+        private let over = DispatchGroup()
+        private let lock = NSLock()
+        private var ended = false
+        fileprivate init(hangUp: @escaping () -> Void) { self.hangUp = hangUp; over.enter() }
+        /// The connection is over and nothing of it touches files any more. Safe to call twice.
+        public func end() {
+            lock.lock(); let first = !ended; ended = true; lock.unlock()
+            if first { over.leave() }
+        }
+        fileprivate func wait(_ seconds: TimeInterval) -> Bool { over.wait(timeout: .now() + seconds) == .success }
+    }
+
+    private let lock = NSLock()
+    private var latest: [String: Turn] = [:]
+    private let patience: TimeInterval
+    public init(patience: TimeInterval = 2) { self.patience = patience }
+
+    /// Blocks until the last batch of `pairId` has let go. `hangUp` closes this one's connection, should the next have to wait for it.
+    public func take(_ pairId: String, hangUp: @escaping () -> Void) -> Turn {
+        let turn = Turn(hangUp: hangUp)
+        lock.lock(); let last = latest.updateValue(turn, forKey: pairId); lock.unlock()
+        if let last, !last.wait(patience) {
+            last.hangUp()
+            _ = last.wait(patience * 5)
+        }
+        return turn
+    }
+}
+
 private final class KeeperSink: OutputSink {
     private let h: FileHandle
     init(_ h: FileHandle) { self.h = h }

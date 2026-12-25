@@ -38,6 +38,10 @@ class ArrivalNoticesTest {
     @Test fun aLongBackupIsOneMessageAtItsEnd() = runBlocking {
         repeat(5) { b -> notices.arrived("a", "Pixel", f("a$b.jpg", "b$b.jpg"), more = b < 4) }
         assertEquals(listOf(10), said.map { it.files })
+        // The last batch was filed together with the one before it: still one message, with everything.
+        notices.arrived("b", "Galaxy", f("a.jpg", "b.jpg", "c.jpg"), more = true)
+        notices.arrived("b", "Galaxy", emptyList(), more = false)
+        assertEquals(listOf(10, 3), said.map { it.files })
     }
 
     @Test fun nothingNewNothingSaidAndPhonesDontSilenceEachOther() = runBlocking {

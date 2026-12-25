@@ -39,6 +39,34 @@ final class BackupKeeperTests: XCTestCase {
         ((try? fm.contentsOfDirectory(atPath: home.appendingPathComponent("state/backup-in/\(pair)").path)) ?? []).filter { !$0.hasPrefix(".") }
     }
 
+    func testTheNextBatchWaitsForTheLastOneToLetGo() {
+        let turns = BackupTurns(patience: 2)
+        let first = turns.take(pair) { XCTFail("it was finishing by itself") }
+        let ended = expectation(description: "ended")
+        DispatchQueue.global().asyncAfter(deadline: .now() + 0.3) { first.end(); first.end(); ended.fulfill() }
+        let t = Date()
+        let second = turns.take(pair) {}
+        XCTAssertGreaterThan(Date().timeIntervalSince(t), 0.25)
+        XCTAssertLessThan(Date().timeIntervalSince(t), 1.5)
+        wait(for: [ended], timeout: 1)
+        second.end()
+        let u = Date()
+        _ = turns.take(pair) {}                       // the last one is over: no wait
+        _ = turns.take("another phone") {}            // phones don't wait for each other
+        XCTAssertLessThan(Date().timeIntervalSince(u), 0.2)
+    }
+
+    func testABatchOnADeadConnectionIsHungUpOn() {
+        let turns = BackupTurns(patience: 0.3)
+        var first: BackupTurns.Turn!
+        var hungUp = 0
+        first = turns.take(pair) { hungUp += 1; first.end() }
+        let t = Date()
+        _ = turns.take(pair) {}
+        XCTAssertEqual(hungUp, 1)
+        XCTAssertLessThan(Date().timeIntervalSince(t), 1)
+    }
+
     func testPhotosLandInMonthFoldersWithTheirDateOnceEach() throws {
         let k = keeper()
         let a = offer(1, 2)

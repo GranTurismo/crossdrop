@@ -70,6 +70,7 @@ final class TransferCoordinator: ObservableObject {
     nonisolated let autoTaken = SeenIds(limit: 512)
     /// Keeps phones' backups (Mac); nil on iPhone and iPad. Set once, before the listener starts.
     var backups: BackupKeeper?
+    private let backupTurns = BackupTurns()
     /// A batch of a phone's backup was filed.
     var onBackup: ((_ pairId: String, _ phone: String, _ new: BackupKeeper.Filed, _ more: Bool) -> Void)?
     /// Called once per session as it ends (camera shots and switch batches excluded) — app-layer hooks.
@@ -301,8 +302,9 @@ final class TransferCoordinator: ObservableObject {
         var sessionID: UUID?
         var kind: String?
         var peerName = ""
-        /// The pairing a backup batch proved.
+        /// The pairing a backup batch proved, and its turn: the phone's next batch waits until this one is over (engine thread only).
         var pairId: String?
+        var turn: BackupTurns.Turn?
         var v1Files: [URL] = []
         let lock = NSLock()
         var store: FileDeltaStore?
@@ -327,7 +329,7 @@ final class TransferCoordinator: ObservableObject {
         let switchRx = self.switchReceiver
         let contactRx = self.contactReceiver
         let control = self.control
-        let pairings = self.pairings, autoTaken = self.autoTaken, backups = self.backups
+        let pairings = self.pairings, autoTaken = self.autoTaken, backups = self.backups, backupTurns = self.backupTurns
         Thread.detachNewThread { [weak self] in
             engine.receive(socket: socket, cancel: token, control: control, decideRequest: { req in
                 let offer = req.offer
@@ -339,6 +341,7 @@ final class TransferCoordinator: ObservableObject {
                     guard autoTaken.insert(offer.transferId) else { return .reject("already received") }
                     pairings.seen(phone.id, name: req.peerName)
                     conn.peerName = req.peerName; conn.kind = OfferKind.backup; conn.pairId = phone.id
+                    conn.turn = backupTurns.take(phone.id) { socket.close() }
                     let sid = UUID(), sas = req.sas
                     DispatchQueue.main.async { self?.register(sid, conn: conn, peer: req.peerName, sas: sas, offer: offer, kind: OfferKind.backup, quiet: true) }
                     return .accept(sinkFor: { try backups.batchFile(pairId: phone.id, offer: offer, meta: $0) },
@@ -439,6 +442,7 @@ final class TransferCoordinator: ObservableObject {
             }, emit: { event in
                 DispatchQueue.main.async { self?.inboundEvent(event, conn: conn) }
             })
+            conn.turn?.end()
             DispatchQueue.main.async { self?.inboundCount -= 1 }
         }
     }

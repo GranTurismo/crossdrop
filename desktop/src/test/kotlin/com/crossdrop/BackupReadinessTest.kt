@@ -3,11 +3,15 @@ package com.crossdrop
 import com.crossdrop.backup.DesktopBackupReceiver
 import com.crossdrop.core.Peer
 import com.crossdrop.core.backup.BackupLedger
+import com.crossdrop.core.delta.ChunkEntry
+import com.crossdrop.core.delta.DeltaReceiver
 import com.crossdrop.core.pairing.PairingStore
 import com.crossdrop.core.protocol.FileMeta
 import com.crossdrop.core.protocol.ItemCategory
 import com.crossdrop.core.protocol.Offer
+import com.crossdrop.core.protocol.OfferKind
 import com.crossdrop.core.transfer.PairSecret
+import com.crossdrop.core.transfer.SendOptions
 import com.crossdrop.net.BackupItem
 import com.crossdrop.net.BackupReceiver
 import com.crossdrop.net.BackupRunner
@@ -120,6 +124,64 @@ class BackupReadinessTest {
         } finally { p.close() }
     }
 
+    /**
+     * After a photo that can't be read, the phone sends a smaller batch at once, while the computer may still be putting the
+     * last one together. Both use the same received pieces: the old batch tidying up must not take them from the new one.
+     */
+    @Test fun aBatchThatFollowsAFailedOneAtOnceIsNotDisturbedByIt() = runBlocking {
+        val p = Pair(home, "overlap")
+        try {
+            p.connect()
+            p.mac.coordinator.hub.backupReceiver = object : BackupReceiver by p.rx {
+                override fun storeFor(pairId: String, offer: Offer): DeltaReceiver {
+                    val store = p.rx.storeFor(pairId, offer)
+                    return object : DeltaReceiver by store {
+                        // The failed batch of two is slow to finish photo 3, and the photo sent again is slower still.
+                        override fun publishIndex(file: File, chunks: List<ChunkEntry>, root: String) {
+                            store.publishIndex(file, chunks, root)
+                            if (offer.files.size == 2) Thread.sleep(500)
+                        }
+                        override fun targetFor(meta: FileMeta): File {
+                            if (offer.files.size == 1) Thread.sleep(1_000)
+                            return store.targetFor(meta)
+                        }
+                    }
+                }
+            }
+            val short = photo(4, bytes(4)).let { BackupItem(it.key, it.meta) { bytes(4).copyOf(1_000).inputStream() } }
+            val r = p.runner.run(p.peer, p.secret, listOf(photo(1, bytes(1)), photo(2, bytes(2)), photo(3, bytes(3)), short), p.ledger)
+            assertEquals(BackupRunner.Outcome.Done(3, 3 * 600_000L, skipped = 1), r)
+            settle(p, 3)
+            for (n in 1..3) assertArrayEquals(bytes(n), File(p.folder, "2026/12/PXL_%04d.jpg".format(Locale.ROOT, n)).readBytes())
+        } finally { p.close() }
+    }
+
+    /** The phone walked out of the Wi-Fi mid-batch and came back: the old connection never says goodbye. */
+    @Test fun aConnectionThatDiedSilentlyDoesNotHoldUpTheNextBackup() = runBlocking {
+        val p = Pair(home, "silent")
+        val hang = java.util.concurrent.CountDownLatch(1)
+        try {
+            p.connect()
+            val stuck = photo(1, bytes(1)).let { item ->
+                com.crossdrop.core.transfer.OutgoingFile(item.meta.copy(key = item.key)) {
+                    object : java.io.InputStream() {
+                        override fun read(): Int { hang.await(); return -1 }
+                        override fun read(b: ByteArray, off: Int, len: Int): Int { hang.await(); return -1 }
+                    }
+                }
+            }
+            val old = launch(Dispatchers.IO) {
+                p.phone.coordinator.hub.sendNow(p.peer, listOf(stuck), SendOptions(kind = OfferKind.BACKUP, pairKey = p.secret.key))
+            }
+            await("the first batch is on its way") { p.mac.coordinator.hub.sessions.value.firstOrNull { it.kind == OfferKind.BACKUP } }
+            val r = withTimeoutOrNull(12_000) { p.runner.run(p.peer, p.secret, listOf(photo(1, bytes(1)), photo(2, bytes(2))), p.ledger) }
+            assertEquals(BackupRunner.Outcome.Done(2, 2 * 600_000L), r)
+            settle(p, 2)
+            for (n in 1..2) assertArrayEquals(bytes(n), File(p.folder, "2026/12/PXL_%04d.jpg".format(Locale.ROOT, n)).readBytes())
+            hang.countDown(); old.join()
+        } finally { hang.countDown(); p.close() }
+    }
+
     /** The computer says "new photo from Pixel": once per backup, and not for photos it already had. */
     @Test fun theComputerHearsWhatIsNewAndWhenABackupIsComplete() = runBlocking {
         val p = Pair(home, "told")
@@ -127,7 +189,9 @@ class BackupReadinessTest {
             p.connect()
             p.runner.run(p.peer, p.secret, (1..150).map { photo(it, bytes(it, 2_000)) }, p.ledger)     // two batches
             settle(p, 150)
-            assertEquals(listOf(100 to true, 50 to false), p.told.map { it.files.size to it.more })
+            // Told after every batch, "more to come" until the last. A fast second batch may be filed together with the first.
+            assertEquals(listOf(true, false), p.told.map { it.more })
+            assertEquals(150, p.told.sumOf { it.files.size })
             assertEquals("Pixel", p.told[0].phone)
             p.runner.run(p.peer, p.secret, listOf(photo(1, bytes(1, 2_000)).let { BackupItem("p:900:1", it.meta, it.open) }), p.ledger)
             delay(300)
