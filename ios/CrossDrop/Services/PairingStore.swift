@@ -13,7 +13,7 @@ struct PairedDevice: Codable, Identifiable, Equatable {
     var lastSeen: Int64 = 0
     /// Files from this device are accepted without asking (its own transfers prove the pairing).
     var accept: Bool = false
-    /// A pairing for phone backups. An iPhone or iPad never keeps backups, so it never holds one; kept for the shared format.
+    /// A phone's backup pairing: it backs up its photos to this Mac. An iPhone or iPad never keeps backups, so it never holds one.
     var backup: Bool = false
     /// Share the clipboard with this device: copies made here go there, and its copies are taken here. Off until turned on.
     var clipboard: Bool = false
@@ -68,15 +68,15 @@ final class PairingStore: ObservableObject, @unchecked Sendable {
 
     /// The keys held; the ones that accept files first (when two devices hold two pairings with each other, the one answered in
     /// a PAIR_CHECK is the one that matters).
-    func secrets() -> [PairSecret] {
-        devices.sorted { $0.accept && !$1.accept }.compactMap(\.secret)
+    func secrets(backupOnly: Bool = false) -> [PairSecret] {
+        devices.filter { !backupOnly || $0.backup }.sorted { $0.accept && !$1.accept }.compactMap(\.secret)
     }
 
     @discardableResult
-    func add(id: String, name: String, key: [UInt8], accept: Bool) -> PairedDevice {
+    func add(id: String, name: String, key: [UInt8], accept: Bool, backup: Bool = false) -> PairedDevice {
         let now = Int64(Date().timeIntervalSince1970 * 1000)
         let d = PairedDevice(id: id, name: String(name.trimmingCharacters(in: .whitespaces).prefix(64)),
-                             key: Data(key).base64EncodedString(), pairedAt: now, lastSeen: now, accept: accept)
+                             key: Data(key).base64EncodedString(), pairedAt: now, lastSeen: now, accept: accept, backup: backup)
         update { $0.removeAll { $0.id == id }; $0.append(d) }
         return d
     }

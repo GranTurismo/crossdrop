@@ -8,8 +8,8 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "1.9.0"
-    CURRENT_PROJECT_VERSION: "13"
+    MARKETING_VERSION: "1.10.0"
+    CURRENT_PROJECT_VERSION: "14"
     DEVELOPMENT_TEAM: C58ABB3474
     CODE_SIGN_STYLE: Automatic
 packages:
@@ -74,6 +74,16 @@ targets:
             LSItemContentTypes:
               - public.item
               - public.data
+    postBuildScripts:
+      # macOS quits a Catalyst app when its window closes unless the app supports several windows, and a Mac that quit takes no
+      # more backups. Only the Mac build says so (an iPad would offer split windows of the same radar).
+      - name: Mac keeps running when its window is closed
+        inputFiles: ["$(TARGET_BUILD_DIR)/$(INFOPLIST_PATH)"]
+        basedOnDependencyAnalysis: false
+        script: |
+          if [ "$IS_MACCATALYST" = "YES" ]; then
+            /usr/libexec/PlistBuddy -c "Set :UIApplicationSceneManifest:UIApplicationSupportsMultipleScenes true" "$TARGET_BUILD_DIR/$INFOPLIST_PATH"
+          fi
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.granturismo.crossdrop

@@ -372,6 +372,8 @@ public final class TransferEngine {
                 offs.append(off)
                 fileHasher.update(bytes)
             }
+            // Told apart from a lost connection, which is all the receiver could make of a wrong size.
+            if chunks.reduce(Int64(0), { $0 + Int64($1.len) }) != file.meta.size { throw ProtocolError("\(file.meta.name) changed mid-transfer") }
             roots.append(fileHasher.hexDigest())
 
             let per = ChunkCodec.entriesPerPart

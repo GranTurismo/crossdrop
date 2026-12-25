@@ -32,7 +32,11 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <!-- Honor/Huawei only: watching for new photos for the paired computer (PhotoWatchService) -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CONNECTED_DEVICE" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- New photos go to the paired computer by themselves: that has to be set up again after the phone restarts -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <!-- Live camera: in-app photo/video capture (video sound is optional) -->
     <uses-permission android:name="android.permission.CAMERA" />
@@ -65,6 +69,9 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
+        <!-- Honor and Huawei stop closed apps: the photo screen opens their "App launch" page (ui/backup/BackgroundPages) -->
+        <package android:name="com.hihonor.systemmanager" />
+        <package android:name="com.huawei.systemmanager" />
     </queries>
 
     <application
@@ -138,6 +145,23 @@
             android:name=".service.TransferService"
             android:exported="false"
             android:foregroundServiceType="dataSync" />
+
+        <!-- Photos to the computer with CrossDrop closed: Android starts this when the photo library changes -->
+        <service
+            android:name=".backup.PhotoJobService"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+        <!-- The same on phones that don't start that job (Honor, Huawei): a small permanent notification -->
+        <service
+            android:name=".backup.PhotoWatchService"
+            android:exported="false"
+            android:foregroundServiceType="connectedDevice" />
+        <receiver android:name=".backup.PhotoJobsReceiver" android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
 
         <provider
             android:name="androidx.core.content.FileProvider"

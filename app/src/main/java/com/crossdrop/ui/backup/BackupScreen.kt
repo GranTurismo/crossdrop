@@ -1,5 +1,10 @@
 package com.crossdrop.ui.backup
 
+import com.crossdrop.core.backup.AutoMode
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.selectable
 import android.app.Activity
 import android.provider.MediaStore
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -44,6 +49,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.crossdrop.backup.BackupManager
+import com.crossdrop.backup.PhotoWatchService
 import com.crossdrop.core.Peer
 import com.crossdrop.core.i18n.tr
 import com.crossdrop.core.i18n.trPlural
@@ -62,7 +68,6 @@ import com.crossdrop.ui.PillButton
 import com.crossdrop.ui.PillStyle
 import com.crossdrop.ui.RowSeparator
 import com.crossdrop.ui.SectionLabel
-import com.crossdrop.ui.ToggleRow
 import com.crossdrop.ui.radar.deviceIconFor
 import com.crossdrop.ui.theme.Accent
 import com.crossdrop.ui.theme.Amber
@@ -87,7 +92,7 @@ fun BackupScreen(manager: BackupManager, peers: List<Peer>, onClose: () -> Unit,
     val canRead = remember(permTick) { MediaLibrary.canReadLibrary(context) }
     val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
         permTick++
-        manager.refreshCounts()
+        manager.accessChanged()
     }
     LaunchedEffect(state.device?.id) { if (state.device != null) manager.refreshCounts() }
 
@@ -254,20 +259,36 @@ private fun Paired(state: BackupManager.State, name: String, canRead: Boolean, o
         }
     }
 
+    // ---- what goes by itself: asked first, nothing goes before there is an answer
+    if (state.mode == null) AutoChoice(state.mode, name, manager)
+    else if (state.mode != AutoMode.NOTHING) BackgroundStep(context, onLifted = manager::limitLifted)
+
     // ---- what is safe
     if (!canRead) {
         GroupCard(contentPadding = PaddingValues(16.dp)) {
-            Text(tr("CrossDrop needs access to your photos and videos to back them up."), color = TextSecondary, fontSize = 14.sp, lineHeight = 20.sp)
+            Text(
+                if (MediaLibrary.onlySomeAllowed(context)) tr("CrossDrop may see only some of your photos, so it can't send new ones. Choose \"Allow all\".")
+                else tr("CrossDrop needs access to your photos and videos to back them up."),
+                color = TextSecondary, fontSize = 14.sp, lineHeight = 20.sp,
+            )
             Box(Modifier.padding(top = 10.dp)) { ChipButton(tr("Allow access"), onAllow) }
         }
     }
-    state.counts?.let { c ->
+    state.counts?.takeIf { state.mode != null }?.let { c ->
+        val fromNowOn = state.mode == AutoMode.NEW || state.mode == AutoMode.SCREENSHOTS
         GroupCard(contentPadding = PaddingValues(16.dp)) {
             Text(
-                tr("{0} of {1} photos and videos are on {2}", c.safe, c.total, name),
-                color = TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                when {
+                    fromNowOn && c.total == 0 ->
+                        if (state.mode == AutoMode.NEW) tr("Take a photo. It shows up on {0} by itself.", name)
+                        else tr("Take a screenshot. It shows up on {0} by itself.", name)
+                    state.mode == AutoMode.NEW -> tr("{0} of {1} new photos and videos are on {2}", c.safe, c.total, name)
+                    state.mode == AutoMode.SCREENSHOTS -> tr("{0} of {1} new screenshots are on {2}", c.safe, c.total, name)
+                    else -> tr("{0} of {1} photos and videos are on {2}", c.safe, c.total, name)
+                },
+                color = TextPrimary, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold,
             )
-            Text(
+            if (c.total > 0) Text(
                 if (c.pending == 0) tr("Everything is backed up.")
                 else trPlural(c.pending, "1 new item ({0}) to back up", "{n} new items ({0}) to back up", formatBytes(c.pendingBytes)),
                 color = TextDim, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp),
@@ -278,12 +299,8 @@ private fun Paired(state: BackupManager.State, name: String, canRead: Boolean, o
     // ---- free up space
     if (manager.canFreeUp) FreeUpCard(state, name, manager, context)
 
-    GroupCard {
-        ToggleRow(
-            tr("Back up automatically"),
-            tr("Whenever CrossDrop is open and {0} is on the same Wi-Fi", name),
-            state.auto, manager::setAuto, Modifier.padding(horizontal = 12.dp),
-        )
+    if (state.mode != null) {
+        AutoChoice(state.mode, name, manager)
     }
     FootNote(tr("On the computer, backups go to Pictures/CrossDrop Backup, one folder per month. Nothing goes over the internet."), icon = CdIcons.Shield)
     PillButton(tr("Unpair {0}", name), { confirmUnpair = true }, Modifier.fillMaxWidth(), style = PillStyle.Glass)
@@ -294,6 +311,98 @@ private fun Paired(state: BackupManager.State, name: String, canRead: Boolean, o
         onConfirm = { confirmUnpair = false; manager.unpair() },
         onDismiss = { confirmUnpair = false },
     )
+}
+
+/** What goes to the computer by itself, one of four. */
+@Composable
+private fun AutoChoice(mode: AutoMode?, name: String, manager: BackupManager) {
+    if (mode == null) Text(tr("What should go to {0} by itself?", name), style = displayStyle(20).copy(lineHeight = 26.sp), color = TextPrimary)
+    else SectionLabel(tr("Goes by itself"))
+    GroupCard {
+        Column(Modifier.selectableGroup()) {
+            ChoiceRow(tr("New photos"), tr("Camera photos, videos and screenshots, from now on"), mode == AutoMode.NEW) { manager.setMode(AutoMode.NEW) }
+            RowSeparator()
+            ChoiceRow(tr("Only screenshots"), tr("From now on"), mode == AutoMode.SCREENSHOTS) { manager.setMode(AutoMode.SCREENSHOTS) }
+            RowSeparator()
+            ChoiceRow(tr("Everything"), tr("All photos and videos, old and new"), mode == AutoMode.EVERYTHING) { manager.setMode(AutoMode.EVERYTHING) }
+            RowSeparator()
+            ChoiceRow(tr("Nothing"), tr("Only when you tap Back up now"), mode == AutoMode.NOTHING) { manager.setMode(AutoMode.NOTHING) }
+        }
+    }
+    FootNote(tr("When {0} is on the same Wi-Fi, also with CrossDrop closed. If it's away, photos wait and go later.", name))
+}
+
+@Composable
+private fun ChoiceRow(title: String, subtitle: String, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp))
+            .selectable(selected = selected, role = Role.RadioButton, onClick = { if (!selected) onClick() })
+            .padding(horizontal = 12.dp, vertical = 13.dp),
+        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, color = if (selected) Accent else TextPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            Text(subtitle, color = TextDim, fontSize = 12.sp, lineHeight = 16.sp)
+        }
+        Box(Modifier.size(20.dp)) { if (selected) CdIcon(CdIcons.Check, Accent, size = 20.dp) }
+    }
+}
+
+/**
+ * The one thing the person has to allow before photos really go by themselves, with a button to the very page.
+ *
+ * - **Honor, Huawei** ([PhotoWatchService] does the work there): "App launch" on automatic stops that service when the app is swiped away.
+ *   With the three switches on, a photo went in 8 s on a Honor 600 Pro, also with normal battery limits, so nothing else is asked.
+ *   An app can't read those switches: the person says when it's done.
+ * - **Other phones**: an app nobody opens (the whole point here) is given a few minutes and three runs a day by Android after two days, so
+ *   photos would arrive hours late. Only an app without battery limits is spared. Gone once that is chosen.
+ */
+@Composable
+private fun BackgroundStep(context: android.content.Context, onLifted: () -> Unit) {
+    var tick by remember { mutableIntStateOf(0) }
+    LifecycleResumeEffect(Unit) { tick++; onPauseOrDispose { } }        // back from the settings
+    val appLaunch = remember { BackgroundPages.appLaunch(context) }
+    if (appLaunch != null) {
+        val prefs = remember { context.getSharedPreferences("background_steps", android.content.Context.MODE_PRIVATE) }
+        var allowed by remember { mutableStateOf(prefs.getBoolean("app_launch", false)) }
+        var opened by remember { mutableStateOf(false) }
+        if (!allowed) StepCard(
+            tr("This phone stops apps you don't open, so photos would wait until you open CrossDrop."),
+            tr("Tap Open settings and find CrossDrop. Turn its switch off, then turn on all three options."),
+        ) {
+            PillButton(tr("Open settings"), { opened = BackgroundPages.open(context, listOf(appLaunch, BackgroundPages.appInfo(context))) }, Modifier.fillMaxWidth())
+            if (opened) PillButton(tr("Done"), { prefs.edit().putBoolean("app_launch", true).apply(); allowed = true }, Modifier.fillMaxWidth(), style = PillStyle.Glass)
+        }
+        return
+    }
+    val limited = remember(tick) {
+        context.getSystemService(android.os.PowerManager::class.java)?.isIgnoringBatteryOptimizations(context.packageName) == false
+    }
+    var wasLimited by remember { mutableStateOf(limited) }
+    LaunchedEffect(limited) { if (wasLimited && !limited) onLifted(); wasLimited = limited }
+    if (!limited) return
+    val direct = remember { BackgroundPages.appBattery(context) }       // the app's own battery page, where the phone has one
+    val list = remember { BackgroundPages.batteryList(context) }        // else the list of all apps
+    StepCard(
+        tr("Android slows down apps you don't open, and photos would arrive hours late."),
+        when {
+            direct != null -> tr("Tap Open settings, then \"Allow background usage\", and choose \"Unrestricted\".")
+            list != null -> tr("Tap Open settings, show all apps and find CrossDrop. Don't allow battery optimization for it.")
+            else -> tr("Tap Open settings, then \"Battery\", and choose \"Unrestricted\".")
+        },
+    ) {
+        PillButton(tr("Open settings"), { BackgroundPages.open(context, listOfNotNull(direct, list, BackgroundPages.appInfo(context))) }, Modifier.fillMaxWidth())
+    }
+}
+
+@Composable
+private fun StepCard(why: String, how: String, buttons: @Composable () -> Unit) {
+    GlassCard(Modifier.fillMaxWidth(), contentPadding = PaddingValues(16.dp), border = Accent.copy(alpha = 0.35f)) {
+        Text(tr("One more step"), color = TextPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        Text(why, color = TextDim, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.padding(top = 4.dp))
+        Text(how, color = TextPrimary, fontSize = 14.sp, lineHeight = 20.sp, modifier = Modifier.padding(top = 8.dp))
+        Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) { buttons() }
+    }
 }
 
 @Composable

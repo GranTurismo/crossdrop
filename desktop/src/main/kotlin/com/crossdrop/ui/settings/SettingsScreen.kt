@@ -99,8 +99,14 @@ fun SettingsScreen(
     myDevices: List<com.crossdrop.core.pairing.PairedDevice> = emptyList(),
     lastBackups: Map<String, com.crossdrop.backup.DesktopBackupReceiver.Summary> = emptyMap(),
     backupFolder: java.io.File? = null,
+    backupFolderBroken: Boolean = false,
+    loginMode: com.crossdrop.platform.LoginItem.Mode? = null,
+    startsAtLogin: Boolean = false,
+    onStartAtLogin: (Boolean) -> Unit = {},
     onUnpair: (String) -> Unit = {},
     onChangeBackupFolder: () -> Unit = {},
+    tellPhotos: Boolean = true,
+    onTellPhotos: (Boolean) -> Unit = {},
     peers: List<com.crossdrop.core.Peer> = emptyList(),
     onAccept: (String, Boolean) -> Unit = { _, _ -> },
     onPairDevice: suspend (com.crossdrop.core.Peer, (String) -> Unit) -> com.crossdrop.ui.pairing.AddDeviceResult = { _, _ -> com.crossdrop.ui.pairing.AddDeviceResult.FAILED },
@@ -221,10 +227,29 @@ fun SettingsScreen(
                         // The folder phones back up into; only worth showing once a phone does.
                         if (backupFolder != null && myDevices.any { it.backup }) {
                             RowSeparator()
-                            BackupFolderRow(backupFolder, onChangeBackupFolder)
+                            BackupFolderRow(backupFolder, backupFolderBroken, onChangeBackupFolder)
+                            RowSeparator()
+                            ToggleRow(
+                                tr("Tell me when photos arrive"), tr("A short message when a phone sends new ones"),
+                                tellPhotos, onTellPhotos, Modifier.padding(horizontal = 12.dp),
+                            )
                         }
                     },
                 )
+
+                // ---------------------------------------------- start at login --
+                if (loginMode != null) SettingsGroup {
+                    when (loginMode) {
+                        com.crossdrop.platform.LoginItem.Mode.TOGGLE -> ToggleRow(
+                            tr("Start when you log in"), tr("CrossDrop opens in the background and keeps running after you close its window"),
+                            startsAtLogin, onStartAtLogin, icon = com.crossdrop.ui.radar.selfDeviceIcon,
+                        )
+                        // A Microsoft Store app can't switch this itself.
+                        com.crossdrop.platform.LoginItem.Mode.SYSTEM_SETTINGS -> NavRow(
+                            com.crossdrop.ui.radar.selfDeviceIcon, tr("Start when you log in"), tr("Turn on CrossDrop in the Windows startup settings"),
+                        ) { com.crossdrop.platform.LoginItem.openWindowsStartupSettings() }
+                    }
+                }
 
                 // -------------------------------------------------- storage --
                 SectionLabel(tr("Storage"), Modifier.padding(top = 4.dp))
@@ -426,11 +451,12 @@ private fun DriveCard(state: com.crossdrop.net.VaultHostManager.State?, onOpen: 
 
 /** Where phone backups go, with "show in Finder/Explorer" and "Change". */
 @Composable
-private fun BackupFolderRow(folder: java.io.File, onChangeFolder: () -> Unit) {
+private fun BackupFolderRow(folder: java.io.File, broken: Boolean, onChangeFolder: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(tr("Backups go to"), color = TextDim, fontSize = 12.sp)
             Text(folder.path, style = monoStyle(12, TextSecondary), maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (broken) Text(tr("CrossDrop can't save to this folder. Check the drive and free space."), color = com.crossdrop.ui.theme.Danger, fontSize = 12.sp)
         }
         com.crossdrop.ui.ChipButton(com.crossdrop.platform.Platform.current.fileManager, {
             folder.mkdirs(); com.crossdrop.platform.SystemActions.reveal(folder)

@@ -49,7 +49,8 @@ sealed interface TransferEvent {
     data class Completed(val offer: Offer, val elapsedMs: Long, val roots: List<String>? = null) : TransferEvent
     /** The receiver accepted and let later offers of [TrustGrant.kind] skip its prompt. */
     data class TrustGranted(val grant: TrustGrant) : TransferEvent
-    data object DeclinedByPeer : TransferEvent
+    /** [reason] is only what the other device chose to say (see [com.crossdrop.core.protocol.DeclineReason]); mostly nothing. */
+    data class DeclinedByPeer(val reason: String? = null) : TransferEvent
     data object Cancelled : TransferEvent
     /** [kind] is set when the engine knows why without an exception (a failed integrity check); see [FailureAdvice]. */
     data class Failed(val message: String, val cause: Throwable? = null, val kind: FailureKind? = null) : TransferEvent
@@ -197,7 +198,10 @@ class TransferEngine(
             val (ansType, ansPayload) = io.read()
             when (ansType) {
                 FrameType.ACCEPT -> Unit
-                FrameType.DECLINE -> { emit(TransferEvent.DeclinedByPeer); return@flow }
+                FrameType.DECLINE -> {
+                    emit(TransferEvent.DeclinedByPeer(runCatching { ansPayload.decode<Decline>().reason }.getOrNull()))
+                    return@flow
+                }
                 FrameType.CANCEL -> { emit(TransferEvent.Cancelled); return@flow }
                 else -> throw ProtocolException("expected ACCEPT/DECLINE")
             }
@@ -304,7 +308,12 @@ class TransferEngine(
             coroutineScope {
                 for (cut in cutAhead(listOf(file))) when (cut) {
                     is Cut.Piece -> { chunks += ChunkEntry(cut.bytes.size, cut.hash.await()); offs += cut.offset }
-                    is Cut.End -> roots += cut.root.await().toHex()
+                    is Cut.End -> {
+                        // Told apart from a lost connection, which is all the receiver could make of a wrong size.
+                        if (cut.size != file.meta.size)
+                            throw com.crossdrop.core.protocol.SourceChangedException(tr("{0} changed mid-transfer", file.meta.name))
+                        roots += cut.root.await().toHex()
+                    }
                 }
             }
 
@@ -545,7 +554,7 @@ class TransferEngine(
             when (decision) {
                 is ReceiveDecision.Reject -> {
                     io.write(FrameType.DECLINE, Decline(offer.transferId, decision.reason).encode())
-                    emit(TransferEvent.DeclinedByPeer)
+                    emit(TransferEvent.DeclinedByPeer(decision.reason))
                     return@flow
                 }
                 is ReceiveDecision.Accept -> {

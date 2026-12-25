@@ -111,4 +111,17 @@ class BackupStoresTest {
         a.prune()
         assertTrue(a.peers.value.isEmpty())
     }
+
+    @Test fun aForgottenItemIsBackedUpAgainEvenAfterARestart() {
+        val f = java.io.File.createTempFile("ledger", ".log").apply { delete() }
+        try {
+            val l = com.crossdrop.core.backup.BackupLedger(f)
+            l.record(listOf("p:1:1", "p:2:1").map { com.crossdrop.core.backup.BackupLedger.Entry(it, 10, "ab", 5) })
+            l.forget(listOf("p:1:1", "p:9:9"))
+            for (x in listOf(l, com.crossdrop.core.backup.BackupLedger(f))) {
+                org.junit.Assert.assertFalse(x.has("p:1:1", 10))
+                org.junit.Assert.assertTrue(x.has("p:2:1", 10))
+            }
+        } finally { f.delete() }
+    }
 }

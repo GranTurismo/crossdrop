@@ -5,10 +5,12 @@ import com.crossdrop.core.backup.BackupLedger
 import com.crossdrop.core.i18n.tr
 import com.crossdrop.core.pairing.PairingStore
 import com.crossdrop.core.protocol.BatchInfo
+import com.crossdrop.core.protocol.DeclineReason
 import com.crossdrop.core.protocol.FileMeta
 import com.crossdrop.core.protocol.ItemCategory
 import com.crossdrop.core.protocol.OfferKind
 import com.crossdrop.core.protocol.VerifyItem
+import com.crossdrop.core.transfer.FailureKind
 import com.crossdrop.core.transfer.OutgoingFile
 import com.crossdrop.core.transfer.PairSecret
 import com.crossdrop.core.transfer.SendOptions
@@ -40,8 +42,8 @@ class BackupRunner(private val hub: TransferHub, private val engine: TransferEng
     )
 
     sealed interface Outcome {
-        /** Everything new is on the computer ([sent] items this time). */
-        data class Done(val sent: Int, val bytes: Long) : Outcome
+        /** Everything new is on the computer ([sent] items this time), except [skipped] ones the phone itself couldn't read. */
+        data class Done(val sent: Int, val bytes: Long, val skipped: Int = 0) : Outcome
         /** Stopped part-way; what finished is recorded and the next run continues from there. */
         data class Stopped(val sent: Int, val reason: String) : Outcome
     }
@@ -83,7 +85,8 @@ class BackupRunner(private val hub: TransferHub, private val engine: TransferEng
 
     /**
      * Send everything in [items] the [ledger] doesn't already hold, in batches; record each batch once the
-     * computer confirmed every file's BLAKE3 root. Stops at the first failed batch.
+     * computer confirmed every file's BLAKE3 root. Stops at the first failed batch, unless an item in it couldn't be read here (deleted
+     * meanwhile, damaged): then the rest of the batch goes without it, or one bad photo would block every later one.
      */
     suspend fun run(
         peer: Peer,
@@ -94,13 +97,16 @@ class BackupRunner(private val hub: TransferHub, private val engine: TransferEng
     ): Outcome {
         val todo = items.filter { !ledger.has(it.key, it.meta.size) }
         val bytesTotal = todo.sumOf { it.meta.size }
-        val batches = batch(todo)
+        val queue = ArrayDeque(batch(todo))
+        var i = 0
         var done = 0
+        var skipped = 0
         var bytesDone = 0L
         onProgress(Progress(0, todo.size, 0, bytesTotal))
-        for ((i, b) in batches.withIndex()) {
+        while (queue.isNotEmpty()) {
+            val b = queue.removeFirst()
             val info = BatchInfo(
-                index = i, count = batches.size,
+                index = i, count = i + 1 + queue.size,
                 photos = todo.count { it.meta.cat == ItemCategory.PHOTO },
                 videos = todo.count { it.meta.cat == ItemCategory.VIDEO },
                 totalBytes = bytesTotal,
@@ -112,9 +118,16 @@ class BackupRunner(private val hub: TransferHub, private val engine: TransferEng
                     onProgress(Progress(done, todo.size, before + s.bytesDone.coerceAtMost(b.sumOf { it.meta.size }), bytesTotal, s.bytesPerSec))
                 }
             }
+            if (result.status == SessionStatus.FAILED && result.failure == FailureKind.SOURCE_UNREADABLE) {
+                if (b.size == 1) skipped++
+                else { queue.addFirst(b.drop(b.size / 2)); queue.addFirst(b.take(b.size / 2)) }
+                continue
+            }
             if (result.status != SessionStatus.COMPLETED) {
                 return Outcome.Stopped(done, result.error ?: when (result.status) {
-                    SessionStatus.DECLINED -> tr("The computer refused the backup. Pair again.")
+                    SessionStatus.DECLINED ->
+                        if (result.declineReason == DeclineReason.STORAGE) tr("The computer can't save to its backup folder. Check its drive and free space.")
+                        else tr("The computer refused the backup. Pair again.")
                     SessionStatus.CANCELLED -> tr("Stopped")
                     else -> tr("connection lost")
                 })
@@ -125,11 +138,12 @@ class BackupRunner(private val hub: TransferHub, private val engine: TransferEng
                 val now = System.currentTimeMillis()
                 ledger.record(b.mapIndexed { j, item -> BackupLedger.Entry(item.key, item.meta.size, roots[j], now) })
             }
+            i++
             done += b.size
             bytesDone += b.sumOf { it.meta.size }
             onProgress(Progress(done, todo.size, bytesDone, bytesTotal))
         }
-        return Outcome.Done(done, bytesDone)
+        return Outcome.Done(done, bytesDone, skipped)
     }
 
     /** The keys among [entries] the paired computer re-read and found intact, right now. */

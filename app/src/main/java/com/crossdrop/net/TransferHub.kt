@@ -41,6 +41,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.io.OutputStream
@@ -94,6 +95,8 @@ data class SessionState(
     val quiet: Boolean = false,
     /** Per-file BLAKE3 roots both sides agreed on, once a v2/v3 transfer completes. */
     val roots: List<String>? = null,
+    /** Why the other device said no, when it gave a reason (a [com.crossdrop.core.protocol.DeclineReason]). */
+    val declineReason: String? = null,
     /** When [bytesPerSec] was last updated (epoch ms), and when its average started; 0 = not yet. Feed [secondsLeft]. */
     val speedAt: Long = 0,
     val speedSince: Long = 0,
@@ -221,6 +224,8 @@ interface SwitchReceiver {
  * these?" before it frees up space. Only computers set one; elsewhere backup offers are declined.
  */
 interface BackupReceiver {
+    /** Why this batch can't be taken right now (a [com.crossdrop.core.protocol.DeclineReason]), or null when it can. */
+    fun refusal(pairId: String, offer: Offer): String? = null
     fun storeFor(pairId: String, offer: Offer): DeltaReceiver
     fun batchFile(pairId: String, offer: Offer, meta: FileMeta): File
     /** Runs off the transfer thread; [roots] are the agreed BLAKE3 roots (null on the v1 path). */
@@ -312,6 +317,9 @@ class TransferHub(
 
     /** Receive session id → the plain-files offer accepted for it (so a cancel here can tell [resumable]). */
     private val receiving = ConcurrentHashMap<String, InboundRequest>()
+
+    /** The latest backup batch per pairing. The next one waits for it: both put files together from the same received pieces. */
+    private val backupRuns = ConcurrentHashMap<String, Route>()
 
     private val _pairPrompt = MutableStateFlow<PairPrompt?>(null)
     /** A pairing request waiting for the human's answer. */
@@ -657,7 +665,7 @@ class TransferHub(
     /** Serve one inbound connection accepted by the transfer listener. */
     fun onInboundSocket(socket: Socket) {
         val sid = newId()
-        val route = Route()
+        val route = Route(socket)
         val job = scope.launch {
             engine.receiveRequest(socket, control) { req -> decide(sid, req, route) }.collect { ev ->
                 if (_sessions.value.none { it.id == sid }) return@collect   // not accepted (yet)
@@ -679,11 +687,17 @@ class TransferHub(
             }
         }
         jobs[sid] = job
-        job.invokeOnCompletion { jobs.remove(sid, job); receiving.remove(sid) }
+        job.invokeOnCompletion {
+            jobs.remove(sid, job); receiving.remove(sid)
+            route.pairId?.let { backupRuns.remove(it, route) }
+            route.ended.complete(Unit)
+        }
     }
 
     /** What an accepted offer turned into, so completion knows where its files went. */
-    private class Route {
+    private class Route(val socket: Socket) {
+        /** The connection is over and nothing of it touches files any more (filing a finished backup batch goes on by itself). */
+        val ended = CompletableDeferred<Unit>()
         var kind: String? = null
         var peerName: String = ""
         val v1Files = mutableListOf<File>()
@@ -692,6 +706,17 @@ class TransferHub(
         var pairId: String? = null
         /** The accepted plain-files offer, so completion can stop treating a repeat of it as a resume. */
         var request: InboundRequest? = null
+    }
+
+    /**
+     * A phone sends one backup batch at a time, so when the next one is offered the last is over for the phone. Here it may still be
+     * putting a photo together, or hang on a connection that died without a word: let it finish, then hang up on it. It is
+     * never cancelled: a batch that did arrive whole must still be filed, because the phone counts it as safe.
+     */
+    private suspend fun waitFor(last: Route) {
+        if (withTimeoutOrNull(BACKUP_TURN_MS) { last.ended.await() } != null) return
+        withContext(kotlinx.coroutines.Dispatchers.IO) { runCatching { last.socket.close() } }
+        withTimeoutOrNull(BACKUP_TURN_MS * 5) { last.ended.await() }
     }
 
     /** Forget a receive that a retry replaced: its connection is dead, so it will never finish. */
@@ -892,17 +917,20 @@ class TransferHub(
         return ReceiveDecision.Accept(sink, store, grant)
     }
 
-    private fun decideBackup(sid: String, req: InboundRequest, route: Route): ReceiveDecision {
+    private suspend fun decideBackup(sid: String, req: InboundRequest, route: Route): ReceiveDecision {
         val rx = backupReceiver ?: return ReceiveDecision.Reject("no backups here")
         val store = pairings ?: return ReceiveDecision.Reject("not paired")
         val pair = req.pairedWith(store.secrets(backupOnly = true)) ?: return ReceiveDecision.Reject("not paired")
+        // Before a byte moves: what is accepted counts as safe on the phone.
+        rx.refusal(pair.id, req.offer)?.let { return ReceiveDecision.Reject(it) }
         if (!seenBackups.add(req.offer.transferId)) return ReceiveDecision.Reject("already received")
         synchronized(seenBackups) { while (seenBackups.size > 4_096) seenBackups.remove(seenBackups.first()) }
         store.seen(pair.id, req.peerName)
-        val delta = rx.storeFor(pair.id, req.offer)
         route.kind = OfferKind.BACKUP
-        route.store = delta
         route.pairId = pair.id
+        backupRuns.put(pair.id, route)?.let { waitFor(it) }
+        val delta = rx.storeFor(pair.id, req.offer)
+        route.store = delta
         register(sid, req, OfferKind.BACKUP, quiet = true)
         val sink: (FileMeta) -> OutputStream = { meta ->
             val f = rx.batchFile(pair.id, req.offer, meta)
@@ -1076,7 +1104,7 @@ class TransferHub(
                     )
                     is TransferEvent.TrustGranted -> cur
                     is TransferEvent.DeclinedByPeer -> cur.copy(
-                        status = SessionStatus.DECLINED, resuming = false, bytesPerSec = 0,
+                        status = SessionStatus.DECLINED, resuming = false, bytesPerSec = 0, declineReason = event.reason,
                         hint = if (cur.direction == Direction.SENDING) FailureAdvice.declinedHint() else null,
                     )
                     is TransferEvent.Cancelled -> cur.copy(status = SessionStatus.CANCELLED, resuming = false, bytesPerSec = 0)
@@ -1118,6 +1146,8 @@ class TransferHub(
         const val PAIR_PROMPT_MS = 70_000L
         /** How long a send waits to learn whether the other device is one of ours, before it just sends. */
         const val PAIR_CHECK_MS = 3_000L
+        /** How long a backup batch waits for the phone's last one to finish before hanging up on it. */
+        const val BACKUP_TURN_MS = 2_000L
         /** While a dropped send waits for its device: how often it looks at the radar. */
         const val WAIT_FOR_PEER_MS = 2_000L
         const val MAX_LIVE_SHOTS = 60

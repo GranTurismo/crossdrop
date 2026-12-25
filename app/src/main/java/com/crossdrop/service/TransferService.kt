@@ -41,12 +41,16 @@ class TransferService : LifecycleService() {
         const val NOTIFICATION_ID = 42
 
         fun start(context: Context) {
-            context.startForegroundService(Intent(context, TransferService::class.java))
+            // Android 12+ refuses this while the app is in the background (a paired computer showing up can start a
+            // backup then). The transfer runs either way; without the service it just isn't protected from being stopped.
+            runCatching { context.startForegroundService(Intent(context, TransferService::class.java)) }
+                .onFailure { android.util.Log.w("TransferService", "not started: ${it.javaClass.simpleName}") }
         }
     }
 
     override fun onCreate() {
         super.onCreate()
+        (application as CrossDropApp).container.start()      // Android can bring the service back without any screen
         val nm = getSystemService(NotificationManager::class.java)
         nm.createNotificationChannel(NotificationChannel(
             CHANNEL_ID, getString(R.string.notification_channel_transfers),
@@ -97,6 +101,9 @@ class TransferService : LifecycleService() {
         observe()
         return START_STICKY
     }
+
+    /** Android 15+ gives a data transfer six hours a day; not stopping then would crash the app. */
+    override fun onTimeout(startId: Int, fgsType: Int) = stopSelf()
 
     private fun startForegroundWith(notification: Notification) {
         if (Build.VERSION.SDK_INT >= 34) {

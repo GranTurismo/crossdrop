@@ -7,11 +7,13 @@ final class PairPrompt: Identifiable, @unchecked Sendable {     // the answer is
     let id = UUID()
     let peerName: String
     let sas: String
+    /// `PairPurpose.devices`, or nil for a phone that wants to back up here (Mac).
+    let purpose: String?
     private let sem = DispatchSemaphore(value: 0)
     private let lock = NSLock()
     private var answer: Bool?
 
-    init(peerName: String, sas: String) { self.peerName = peerName; self.sas = sas }
+    init(peerName: String, sas: String, purpose: String?) { self.peerName = peerName; self.sas = sas; self.purpose = purpose }
 
     func resolve(_ accept: Bool) {
         lock.lock()
@@ -35,10 +37,13 @@ final class DevicesControl: ControlHandler, @unchecked Sendable {
     private let store: PairingStore
     private let sync: ClipboardSync
     /// Shows the request to the human and blocks until they answer (or the request times out).
-    private let ask: (_ name: String, _ sas: String) -> Bool
+    private let ask: (_ name: String, _ sas: String, _ purpose: String?) -> Bool
+    /// Keeps phones' backups (Mac); nil on iPhone and iPad.
+    private let backups: BackupKeeper?
 
-    init(relay: AnnounceRelay, pairings: PairingStore, clipboard: ClipboardSync, ask: @escaping (String, String) -> Bool) {
-        self.relay = relay; self.store = pairings; self.sync = clipboard; self.ask = ask
+    init(relay: AnnounceRelay, pairings: PairingStore, clipboard: ClipboardSync, backups: BackupKeeper?,
+         ask: @escaping (String, String, String?) -> Bool) {
+        self.relay = relay; self.store = pairings; self.sync = clipboard; self.backups = backups; self.ask = ask
     }
 
     func announced(name: String, instanceId: String, host: String, port: Int) {
@@ -50,18 +55,24 @@ final class DevicesControl: ControlHandler, @unchecked Sendable {
     }
 
     func pairRequested(name: String, sas: String, purpose: String?) -> Bool {
-        // The old, backup-only request is for a computer that keeps backups. An iPhone/iPad/Mac app keeps none, so it refuses
-        // without a word: agreeing would make the asking phone treat this device as its "backup computer".
-        guard purpose == PairPurpose.devices else { return false }
-        return ask(name, sas)
+        // The backup-only request is for a computer that keeps backups. An iPhone or iPad keeps none, so it refuses without a
+        // word: agreeing would make the asking phone treat this device as its "backup computer".
+        guard purpose == PairPurpose.devices || backups != nil else { return false }
+        return ask(name, sas, purpose)
     }
 
     func paired(pairId: String, name: String, key: [UInt8], purpose: String?) {
-        guard purpose == PairPurpose.devices else { return }
-        store.add(id: pairId, name: name, key: key, accept: true)
+        let devices = purpose == PairPurpose.devices
+        guard devices || backups != nil else { return }
+        store.add(id: pairId, name: name, key: key, accept: devices, backup: !devices)
     }
 
     func pairings() -> [PairSecret] { store.secrets() }
+
+    func verifyBackup(pairId: String, items: [VerifyItem]) -> [String] {
+        guard store.get(pairId)?.backup == true else { return [] }
+        return backups?.verify(pairId: pairId, items: items) ?? []
+    }
 
     func clipboard(pairId: String, clipId: String, text: String) -> Bool {
         sync.received(pairId: pairId, clipId: clipId, text: text)

@@ -119,6 +119,9 @@ fun Root(container: AppContainer) {
         if (picked.isNotEmpty()) container.queueFor(d, picked)
     }
     val lastBackups by container.backups.last.collectAsState()
+    val backupFolderBroken by container.backups.cannotSave.collectAsState()
+    val startsAtLogin by container.loginItem.enabled.collectAsState()
+    val tellPhotos by container.tellPhotos.collectAsState()
     val deviceName by container.deviceName.collectAsState()
     val nsdEnabled by container.nsdEnabled.collectAsState()
     val listenerPort by container.listenerPort.collectAsState()
@@ -241,6 +244,12 @@ fun Root(container: AppContainer) {
                         myDevices = pairedDevices,
                         lastBackups = lastBackups,
                         backupFolder = container.backupRoot,
+                        backupFolderBroken = backupFolderBroken,
+                        tellPhotos = tellPhotos,
+                        onTellPhotos = container::setTellPhotos,
+                        loginMode = container.loginItem.mode,
+                        startsAtLogin = startsAtLogin,
+                        onStartAtLogin = container.loginItem::set,
                         onUnpair = container::unpair,
                         peers = peers.values.sortedBy { it.lastSeenMs },
                         onAccept = container::setAccept,

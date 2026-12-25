@@ -68,6 +68,11 @@ final class TransferCoordinator: ObservableObject {
     var pairings: PairingStore?
     /// Transfer ids taken without asking: a recorded session played back verbatim must not be accepted again.
     nonisolated let autoTaken = SeenIds(limit: 512)
+    /// Keeps phones' backups (Mac); nil on iPhone and iPad. Set once, before the listener starts.
+    var backups: BackupKeeper?
+    private let backupTurns = BackupTurns()
+    /// A batch of a phone's backup was filed.
+    var onBackup: ((_ pairId: String, _ phone: String, _ new: BackupKeeper.Filed, _ more: Bool) -> Void)?
     /// Called once per session as it ends (camera shots and switch batches excluded) — app-layer hooks.
     var onSessionEnded: ((SessionState) -> Void)?
 
@@ -297,6 +302,9 @@ final class TransferCoordinator: ObservableObject {
         var sessionID: UUID?
         var kind: String?
         var peerName = ""
+        /// The pairing a backup batch proved, and its turn: the phone's next batch waits until this one is over (engine thread only).
+        var pairId: String?
+        var turn: BackupTurns.Turn?
         var v1Files: [URL] = []
         let lock = NSLock()
         var store: FileDeltaStore?
@@ -321,10 +329,24 @@ final class TransferCoordinator: ObservableObject {
         let switchRx = self.switchReceiver
         let contactRx = self.contactReceiver
         let control = self.control
-        let pairings = self.pairings, autoTaken = self.autoTaken
+        let pairings = self.pairings, autoTaken = self.autoTaken, backups = self.backups, backupTurns = self.backupTurns
         Thread.detachNewThread { [weak self] in
             engine.receive(socket: socket, cancel: token, control: control, decideRequest: { req in
                 let offer = req.offer
+                if offer.kind == OfferKind.backup {
+                    // Never asks: a phone paired for it proves itself, anyone else is turned away.
+                    guard let backups, let pairings, let phone = req.pairedWith(pairings.secrets(backupOnly: true)) else { return .reject("not paired") }
+                    // Before a byte moves: what is accepted counts as safe on the phone.
+                    if let why = backups.refusal(pairId: phone.id, offer: offer) { return .reject(why) }
+                    guard autoTaken.insert(offer.transferId) else { return .reject("already received") }
+                    pairings.seen(phone.id, name: req.peerName)
+                    conn.peerName = req.peerName; conn.kind = OfferKind.backup; conn.pairId = phone.id
+                    conn.turn = backupTurns.take(phone.id) { socket.close() }
+                    let sid = UUID(), sas = req.sas
+                    DispatchQueue.main.async { self?.register(sid, conn: conn, peer: req.peerName, sas: sas, offer: offer, kind: OfferKind.backup, quiet: true) }
+                    return .accept(sinkFor: { try backups.batchFile(pairId: phone.id, offer: offer, meta: $0) },
+                                   delta: backups.store(pairId: phone.id, offer: offer), pairKey: phone.key)
+                }
                 // One of "My devices" proves it with the offer (a device that only borrowed the name can't). Plain files from
                 // it go straight in when the person said so; anything else is shown as usual. Either way the answer proves the
                 // pairing back, which the sender checks before sending a byte.
@@ -420,6 +442,7 @@ final class TransferCoordinator: ObservableObject {
             }, emit: { event in
                 DispatchQueue.main.async { self?.inboundEvent(event, conn: conn) }
             })
+            conn.turn?.end()
             DispatchQueue.main.async { self?.inboundCount -= 1 }
         }
     }
@@ -481,6 +504,23 @@ final class TransferCoordinator: ObservableObject {
             inbox.refresh()
         case OfferKind.switchPhones:
             switchReceiver?.importBatch(peerName: conn.peerName, offer: offer, files: files(of: offer, conn: conn))
+        case OfferKind.backup:
+            guard let backups, let id = conn.pairId else { return }
+            let name = pairings?.get(id)?.name ?? conn.peerName
+            // Hashing and moving the files can take a while (a video, an external drive).
+            DispatchQueue.global(qos: .utility).async { [weak self] in
+                let new = backups.arrived(pairId: id, offer: offer)
+                DispatchQueue.main.async {
+                    guard let self else { return }
+                    if new.files > 0 {
+                        self.history.addBackup(HistoryEntry(
+                            ts: Date().timeIntervalSince1970 * 1000, direction: Direction.receiving.rawValue, peerName: name,
+                            summary: tr("Phone backup"), files: new.files, bytes: new.bytes, status: "COMPLETED"))
+                    }
+                    self.pruneQuiet(kind: OfferKind.backup)
+                    self.onBackup?(id, name, new, offer.batch.map { $0.index < $0.count - 1 } ?? false)
+                }
+            }
         case OfferKind.text:
             break
         case OfferKind.contact where conn.contactStaged:
@@ -611,7 +651,7 @@ final class TransferCoordinator: ObservableObject {
     /// A session reached a terminal state: record it, release its resources once its group is done.
     private func ended(_ s: SessionState) {
         tokens[s.id] = nil
-        if s.kind != OfferKind.camera && s.kind != OfferKind.switchPhones { record(s) }
+        if s.kind != OfferKind.camera && s.kind != OfferKind.switchPhones && s.kind != OfferKind.backup { record(s) }
         onSessionEnded?(s)
         // Quiet sessions (camera shots, switch batches) aren't transfers the person made by hand; declines and cancels count neither way.
         // One send to three devices is one transfer that worked, not three: only the first of a group counts as a success.

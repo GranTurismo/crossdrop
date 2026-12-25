@@ -7,7 +7,6 @@ import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import java.net.NetworkInterface
 
 /**
  * Whether this device is on a network other devices could share: Wi-Fi or Ethernet, or a hotspot of its
@@ -16,6 +15,7 @@ import java.net.NetworkInterface
  */
 class LocalNetworkMonitor(context: Context) {
     private val cm = context.applicationContext.getSystemService(ConnectivityManager::class.java)
+    private val hosted = HostedLinks(context)
     private val _hasNetwork = MutableStateFlow(compute())
     val hasNetwork: StateFlow<Boolean> = _hasNetwork
 
@@ -41,13 +41,7 @@ class LocalNetworkMonitor(context: Context) {
                 } == true
             }
         }.getOrDefault(false)
-        return shared || hotspotUp()
+        // A hotspot of our own: `wlan1`, `ap0`, `swlan0`… depending on the maker, and not a network Android lists before 15.
+        return shared || hosted.find().isNotEmpty()
     }
-
-    private fun hotspotUp(): Boolean = runCatching {
-        NetworkInterface.getNetworkInterfaces().toList().any { i ->
-            i.isUp && (i.name.startsWith("ap") || i.name.startsWith("swlan")) &&
-                i.inetAddresses.toList().any { it is java.net.Inet4Address }
-        }
-    }.getOrDefault(false)
 }

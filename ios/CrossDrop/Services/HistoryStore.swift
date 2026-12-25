@@ -27,6 +27,19 @@ final class HistoryStore: ObservableObject {
         save()
     }
 
+    /// A phone that sends each photo as it is taken would fill the list: one line per phone and day, on top again each time.
+    func addBackup(_ e: HistoryEntry) {
+        var e = e
+        if let i = entries.firstIndex(where: {
+            $0.summary == e.summary && $0.peerName == e.peerName && $0.direction == e.direction && $0.ok
+                && Calendar.current.isDate($0.date, inSameDayAs: e.date)
+        }) {
+            let old = entries.remove(at: i)
+            e.files += old.files; e.bytes += old.bytes
+        }
+        add(e)
+    }
+
     func clear() { entries = []; save() }
 
     private func save() {

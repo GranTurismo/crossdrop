@@ -28,6 +28,8 @@ import CrossDropCore
 //   recv --pairing <id>:<keyHex>: holds that pairing (answers PAIR_CHECK; an offer that proves it prints "PAIRED-OFFER <id>"
 //   and is answered with the proof); recv --clips: takes clipboard copies, printing "CLIP-FROM <pairId> <text>".
 //   send --pairing <id>:<keyHex>: the offer proves the pairing, and the send fails unless the receiver proves it back.
+//   crossdrop-cli keep <backupDir> <stateDir> [--agree] [--pairing <id>:<keyHex>]
+//       → a computer that keeps phone backups (BackupKeeper), until killed; prints "KEPT <new files>" per batch
 setvbuf(stdout, nil, _IOLBF, 0)
 
 var args = Array(CommandLine.arguments.dropFirst())
@@ -62,7 +64,7 @@ let each = flag("--each")
 let grantTrust = flag("--grant")
 let agreePairing = flag("--agree")
 let takeClips = flag("--clips")
-guard let mode = args.first else { print("usage: crossdrop-cli recv|send|announce|shake|pair|clip ..."); exit(2) }
+guard let mode = args.first else { print("usage: crossdrop-cli recv|keep|send|announce|shake|pair|clip ..."); exit(2) }
 args.removeFirst()
 if mode.hasPrefix("vault-") { runVaultCli(mode, args) }
 
@@ -125,6 +127,31 @@ case "recv":
     }
     print("LISTENING \(listener.port)")
     for _ in 0..<count { done.wait() }
+case "keep":
+    guard args.count >= 2 else { exit(2) }
+    let backupDir = URL(fileURLWithPath: args[0], isDirectory: true)
+    let keeper = BackupKeeper(stateDir: URL(fileURLWithPath: args[1], isDirectory: true), root: { backupDir }, deviceName: { _ in "Pixel" })
+    keeper.onCannotSave = { print("CANNOT-SAVE \($0)") }
+    let control = PrintAnnounces(agree: agreePairing, held: cliPairing.map { [$0] } ?? [], takeClips: false, keeper: keeper)
+    keeper.recover(pairIds: control.pairings().map(\.id))
+    let listener = TCPListener()
+    try listener.start { sock, _ in
+        Thread.detachNewThread {
+            var pairId: String?
+            engine.receive(socket: sock, control: control, decideRequest: { req in
+                guard req.offer.kind == OfferKind.backup, let p = req.pairedWith(control.pairings()) else { return .reject("not paired") }
+                if let why = keeper.refusal(pairId: p.id, offer: req.offer) { print("REFUSED \(why)"); return .reject(why) }
+                pairId = p.id
+                return .accept(sinkFor: { try keeper.batchFile(pairId: p.id, offer: req.offer, meta: $0) },
+                               delta: keeper.store(pairId: p.id, offer: req.offer), pairKey: p.key)
+            }, emit: { e in
+                if case .completed(let offer, _) = e, let pairId { print("KEPT \(keeper.arrived(pairId: pairId, offer: offer).files)") }
+                if case .failed(let m, _) = e { print("EVENT failed \(m)") }
+            })
+        }
+    }
+    print("LISTENING \(listener.port)")
+    while true { sleep(60) }
 case "send":
     guard args.count >= 3, let port = Int(args[1]) else { exit(2) }
     let files = args[2...].map { path -> OutgoingFile in
@@ -237,7 +264,11 @@ final class PrintAnnounces: ControlHandler {
     private let takeClips: Bool
     private var held: [PairSecret]
     private var seen = Set<String>()
-    init(agree: Bool, held: [PairSecret], takeClips: Bool) { self.agree = agree; self.held = held; self.takeClips = takeClips }
+    private let keeper: BackupKeeper?
+    init(agree: Bool, held: [PairSecret], takeClips: Bool, keeper: BackupKeeper? = nil) {
+        self.agree = agree; self.held = held; self.takeClips = takeClips; self.keeper = keeper
+    }
+    func verifyBackup(pairId: String, items: [VerifyItem]) -> [String] { keeper?.verify(pairId: pairId, items: items) ?? [] }
     func pairRequested(name: String, sas: String, purpose: String?) -> Bool {
         print("PAIR-ASKED \(name) \(sas) \(purpose ?? "-")")
         return agree

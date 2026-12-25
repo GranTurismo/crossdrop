@@ -148,12 +148,24 @@ class AppContainer {
     fun setBackupRoot(dir: java.io.File) = prefs.putString("backup_root", dir.path)
 
     /** Paired phones back up here without asking. */
+    val loginItem = com.crossdrop.platform.LoginItem(scope)
+
+    /** The last photos a phone sent by itself, to say so ("New screenshot from Pixel") and to show them on a click. */
+    private val _photoNotice = MutableStateFlow<com.crossdrop.backup.ArrivalNotices.Notice?>(null)
+    val photoNotice: StateFlow<com.crossdrop.backup.ArrivalNotices.Notice?> = _photoNotice
+    private val arrivalNotices = com.crossdrop.backup.ArrivalNotices(scope) { _photoNotice.value = it }
+
+    private val _tellPhotos = MutableStateFlow(prefs.getBoolean("tell_photos", true))
+    val tellPhotos: StateFlow<Boolean> = _tellPhotos
+    fun setTellPhotos(on: Boolean) { prefs.putBoolean("tell_photos", on); _tellPhotos.value = on }
+
     val backups = com.crossdrop.backup.DesktopBackupReceiver(
         pairings, history, root = { backupRoot }, stateDir = AppDirs.support,
         folderNames = object : com.crossdrop.backup.DesktopBackupReceiver.FolderNames {
             override fun get(pairId: String) = prefs.getString("backup_folder_$pairId")
             override fun put(pairId: String, name: String) = prefs.putString("backup_folder_$pairId", name)
         },
+        onArrived = arrivalNotices::arrived,
     ).also { coordinator.hub.backupReceiver = it }
 
     /** Accept (or ask about) files from a paired device. */
@@ -295,6 +307,8 @@ class AppContainer {
     }
 
     fun start() {
+        loginItem.start()
+        scope.launch { runCatching { backups.recover() } }   // photos that arrived but couldn't be filed last time
         runCatching { server.start() }   // listener comes up first so we know the port…
         if (_nsdEnabled.value) {
             runCatching { mdns.start() }

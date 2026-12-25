@@ -58,7 +58,7 @@ object SessionCrypto {
         val r2i = hkdf(shared, salt, "crossdrop/v1/session/r2i", 32)
 
         val sasBytes = hkdf(shared, salt, "crossdrop/v1/sas", 4)
-        val sas = "%06d".format(
+        val sas = "%06d".format(java.util.Locale.ROOT,   // the same digits on both screens, whatever their languages
             (sasBytes.readUInt() % 1_000_000L)
         )
 

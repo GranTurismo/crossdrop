@@ -22,6 +22,8 @@ struct CrossDropApp: App {
                     CDFont.checkRegistered()
                     #endif
                 }
+                // The Mac build allows several windows (see project.yml), but CrossDrop is one: a file opened with it goes to that one.
+                .handlesExternalEvents(preferring: ["*"], allowing: ["*"])
                 .onOpenURL { url in container.queueShare([url]) }
                 .onChange(of: scenePhase) { phase in
                     if phase == .background { container.didEnterBackground() }

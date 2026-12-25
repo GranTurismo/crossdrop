@@ -376,7 +376,21 @@ class AppContainer(private val app: Context) {
     val backup = com.crossdrop.backup.BackupManager(
         scope, app, coordinator.hub, engine, pairings, peers, history,
         keepAlive = { com.crossdrop.service.TransferService.start(app) },
+        onScreen = { com.crossdrop.MainActivity.foreground },
+        onLocalNetwork = { localNetwork.refresh(); localNetwork.hasNetwork.value },
+        searching = ::whileSearching,
     )
+
+    /** Look for devices while [block] runs. The app does so anyway once a screen has been open; a photo job starts it without one. */
+    private suspend fun whileSearching(block: suspend () -> Unit) {
+        val mine = synchronized(startLock) { (!started && _nsdEnabled.value).also { if (it) runCatching { nsdDiscovery.start() } } }
+        try { block() } finally {
+            synchronized(startLock) { if (mine && !started) runCatching { nsdDiscovery.stop() } }
+        }
+    }
+
+    private val startLock = Any()
+    private var started = false
 
     /** Context accessor for places (Root UI) that need it for intents/services. */
     fun contextForService(): Context = app
@@ -390,7 +404,12 @@ class AppContainer(private val app: Context) {
         if (_bleEnabled.value) runCatching { bleDiscovery.stop(); bleDiscovery.start() }
     }
 
+    /**
+     * Listener, discovery and everything that needs them. Started with the first screen or transfer service, not with the process: Android
+     * also creates that for a new photo, a restart of the phone or a Quick Settings tile, and those must stay cheap.
+     */
     fun start() {
+        synchronized(startLock) { if (started) return; started = true }
         // Interrupted sends and "send when it's back" look at the radar and at which paired devices are on it.
         coordinator.hub.radar = peers
         presence; outboxRunner; clipboard
