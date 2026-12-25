@@ -35,7 +35,7 @@ import java.awt.Frame
 import java.awt.SystemTray
 import java.awt.Taskbar
 
-const val APP_VERSION = "0.15.0"
+const val APP_VERSION = "0.16.0"
 
 /**
  * CrossDrop for macOS, Windows and Linux. Closing the window hides it to the menu bar /

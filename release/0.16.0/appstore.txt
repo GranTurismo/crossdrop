@@ -1,0 +1,3 @@
+On the Mac: CrossDrop can now keep a backup of a paired phone's photos. New photos and screenshots arrive by themselves when both are on the same Wi-Fi, in full quality and with no cloud. Your Mac tells you when they arrive, and you can turn on "Start when you log in" in Settings. (iPhone and iPad can't send new photos by themselves yet.)
+
+On iPhone and iPad: a file that changes while it is being sent no longer looks like a lost connection.
