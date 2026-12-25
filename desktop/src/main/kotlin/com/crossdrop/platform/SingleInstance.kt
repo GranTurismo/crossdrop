@@ -35,19 +35,20 @@ class SingleInstance(private val dir: File = AppDirs.support) {
     /**
      * @return true when this process is the primary instance (keep running);
      * false when another is already running and has been asked to show itself.
+     * [quiet] (started at login) leaves a running copy as it is instead of bringing its window up.
      * If the guard itself cannot work (read-only profile, security software blocking
      * loopback sockets) this fails open and returns true: two windows beat no window.
      */
     @Synchronized
-    fun acquire(files: List<File> = emptyList(), onActivate: (List<File>) -> Unit): Boolean = try {
-        acquireOrSignal(files, onActivate)
+    fun acquire(files: List<File> = emptyList(), quiet: Boolean = false, onActivate: (List<File>) -> Unit): Boolean = try {
+        acquireOrSignal(files, quiet, onActivate)
     } catch (e: Exception) {
         Log.w("SingleInstance", "single-instance protection unavailable", e)
         release()
         true
     }
 
-    private fun acquireOrSignal(files: List<File>, onActivate: (List<File>) -> Unit): Boolean {
+    private fun acquireOrSignal(files: List<File>, quiet: Boolean, onActivate: (List<File>) -> Unit): Boolean {
         dir.mkdirs()
         val file = RandomAccessFile(File(dir, LOCK_FILE), "rw")
         val got = try {
@@ -60,7 +61,7 @@ class SingleInstance(private val dir: File = AppDirs.support) {
         }
         if (got == null) {
             file.close()
-            signalRunningInstance(files)
+            if (!quiet) signalRunningInstance(files)
             return false
         }
         raf = file
@@ -78,6 +79,9 @@ class SingleInstance(private val dir: File = AppDirs.support) {
         Thread({ serve(srv, secret, onActivate) }, "crossdrop-single-instance").apply { isDaemon = true }.start()
         return true
     }
+
+    /** True while this process is the one a second launch would bring up. */
+    val guarding: Boolean @Synchronized get() = server?.isClosed == false
 
     @Synchronized
     fun release() {

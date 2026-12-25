@@ -60,7 +60,10 @@ struct SettingsScreen: View {
                         }
                     }
 
-                    MyDevicesSection(pairings: container.pairings, clipboard: container.clipboard)
+                    MyDevicesSection(pairings: container.pairings, clipboard: container.clipboard, backups: container.backups)
+                    #if targetEnvironment(macCatalyst)
+                    StartAtLoginRow(backups: container.backups)
+                    #endif
 
                     DriveSettingsCard(host: container.vaultHost) { container.driveOpen = true }
 

@@ -31,6 +31,7 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         foreground = true
         (application as CrossDropApp).container.vaultExplorer.livePaused = false
+        (application as CrossDropApp).container.backup.watchAgain()       // on screen is when Android lets the photo watcher start
         com.crossdrop.service.OfferNotifier.clear(this)
         // A dialog that was open when the person left takes the focus on return instead of this window, so
         // onWindowFocusChanged doesn't come; Android lets us read the clipboard once any of our windows has focus.

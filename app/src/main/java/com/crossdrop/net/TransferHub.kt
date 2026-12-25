@@ -94,6 +94,8 @@ data class SessionState(
     val quiet: Boolean = false,
     /** Per-file BLAKE3 roots both sides agreed on, once a v2/v3 transfer completes. */
     val roots: List<String>? = null,
+    /** Why the other device said no, when it gave a reason (a [com.crossdrop.core.protocol.DeclineReason]). */
+    val declineReason: String? = null,
     /** When [bytesPerSec] was last updated (epoch ms), and when its average started; 0 = not yet. Feed [secondsLeft]. */
     val speedAt: Long = 0,
     val speedSince: Long = 0,
@@ -221,6 +223,8 @@ interface SwitchReceiver {
  * these?" before it frees up space. Only computers set one; elsewhere backup offers are declined.
  */
 interface BackupReceiver {
+    /** Why this batch can't be taken right now (a [com.crossdrop.core.protocol.DeclineReason]), or null when it can. */
+    fun refusal(pairId: String, offer: Offer): String? = null
     fun storeFor(pairId: String, offer: Offer): DeltaReceiver
     fun batchFile(pairId: String, offer: Offer, meta: FileMeta): File
     /** Runs off the transfer thread; [roots] are the agreed BLAKE3 roots (null on the v1 path). */
@@ -896,6 +900,8 @@ class TransferHub(
         val rx = backupReceiver ?: return ReceiveDecision.Reject("no backups here")
         val store = pairings ?: return ReceiveDecision.Reject("not paired")
         val pair = req.pairedWith(store.secrets(backupOnly = true)) ?: return ReceiveDecision.Reject("not paired")
+        // Before a byte moves: what is accepted counts as safe on the phone.
+        rx.refusal(pair.id, req.offer)?.let { return ReceiveDecision.Reject(it) }
         if (!seenBackups.add(req.offer.transferId)) return ReceiveDecision.Reject("already received")
         synchronized(seenBackups) { while (seenBackups.size > 4_096) seenBackups.remove(seenBackups.first()) }
         store.seen(pair.id, req.peerName)
@@ -1076,7 +1082,7 @@ class TransferHub(
                     )
                     is TransferEvent.TrustGranted -> cur
                     is TransferEvent.DeclinedByPeer -> cur.copy(
-                        status = SessionStatus.DECLINED, resuming = false, bytesPerSec = 0,
+                        status = SessionStatus.DECLINED, resuming = false, bytesPerSec = 0, declineReason = event.reason,
                         hint = if (cur.direction == Direction.SENDING) FailureAdvice.declinedHint() else null,
                     )
                     is TransferEvent.Cancelled -> cur.copy(status = SessionStatus.CANCELLED, resuming = false, bytesPerSec = 0)

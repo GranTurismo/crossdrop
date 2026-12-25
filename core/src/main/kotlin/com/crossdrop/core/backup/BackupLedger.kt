@@ -62,6 +62,13 @@ class BackupLedger(private val file: File) {
         append(text)
     }
 
+    /** The computer no longer has these: they count as not backed up again, so the next backup sends them. */
+    @Synchronized
+    fun forget(keys: Collection<String>) {
+        load()
+        append(buildString { for (k in keys) if (entries.remove(k) != null) { append("X\t").append(k).append('\n'); lines++ } })
+    }
+
     /** Forget everything (the pairing was removed). */
     @Synchronized
     fun clear() {
@@ -103,6 +110,7 @@ class BackupLedger(private val file: File) {
                     val size = p[2].toLongOrNull() ?: return@forEachLine
                     entries[p[1]] = Entry(p[1], size, p[3], p[4].toLongOrNull() ?: 0)
                 }
+                "X" -> if (p.size >= 2) entries.remove(p[1])
                 "F" -> if (p.size >= 3) entries[p[1]]?.let { entries[p[1]] = it.copy(freedAt = p[2].toLongOrNull() ?: 1) }
             }
             lines++

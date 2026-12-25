@@ -27,6 +27,8 @@ public protocol ControlHandler: AnyObject {
     /// clipboard sharing with that device is on here, and return whether it was taken. `clipId` is fresh for every copy:
     /// one seen before is a replay and must be refused.
     func clipboard(pairId: String, clipId: String, text: String) -> Bool
+    /// The keys among `items` whose files this device still holds for pairing `pairId`, re-read now (`BackupKeeper.verify`).
+    func verifyBackup(pairId: String, items: [VerifyItem]) -> [String]
 }
 
 extension ControlHandler {
@@ -35,6 +37,7 @@ extension ControlHandler {
     public func paired(pairId: String, name: String, key: [UInt8], purpose: String?) {}
     public func pairings() -> [PairSecret] { [] }
     public func clipboard(pairId: String, clipId: String, text: String) -> Bool { false }
+    public func verifyBackup(pairId: String, items: [VerifyItem]) -> [String] { [] }
 }
 
 /// The initiator's end of a connection that carries no files, opened by `TransferEngine.control`. The handshake is
@@ -254,9 +257,8 @@ extension TransferEngine {
                     let taken = fits && handler.clipboard(pairId: match.id, clipId: push.id, text: push.text)
                     try io.write(.clipboard, ClipboardReply(accepted: taken).encodeBytes())
                 case .backupVerify:
-                    // This build keeps no backups: it vouches for nothing.
-                    _ = try next.1.decodeJSON(VerifyRequest.self)
-                    try io.write(.backupVerify, VerifyReply(ok: []).encodeBytes())
+                    let asked = try next.1.decodeJSON(VerifyRequest.self).items
+                    try io.write(.backupVerify, VerifyReply(ok: handler.verifyBackup(pairId: match.id, items: asked)).encodeBytes())
                 default:
                     return
                 }

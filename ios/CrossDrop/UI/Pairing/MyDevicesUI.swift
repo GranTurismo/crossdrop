@@ -10,17 +10,24 @@ struct MyDevicesSection: View {
     @EnvironmentObject var container: AppContainer
     @ObservedObject var pairings: PairingStore
     @ObservedObject var clipboard: ClipboardSync
+    @ObservedObject var backups: MacBackups
     @State private var adding = false
     @State private var unpairing: PairedDevice?
 
     var body: some View {
-        let devices = pairings.devices.filter { !$0.backup }
+        // A phone that backs up here (Mac only) is one of them, without the switches its pairing doesn't use.
+        let devices = pairings.devices.filter { !$0.backup || backups.keeper != nil }
         SectionLabel(tr("My devices")).padding(.top, 4)
         GlassCard(radius: 26, fill: CD.glassLow, padding: .hv(16, 2)) {
             ForEach(devices) { d in
                 HStack(spacing: 12) {
                     CdIconView(deviceIconFor(d.name), color: CD.textPrimary, size: 22)
-                    Text(d.name).body(14, weight: .semibold).lineLimit(1)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(d.name).body(14, weight: .semibold).lineLimit(1)
+                        if d.backup {
+                            Text(backups.last[d.id].map { tr("Last backup {0}", Fmt.ago($0)) } ?? tr("Backs up to this computer")).body(12, CD.textDim)
+                        }
+                    }
                     Spacer(minLength: 4)
                     ChipButton(text: tr("Unpair"), height: 32, fontSize: 12, label: tr("Unpair {0}", d.name)) { unpairing = d }
                 }
@@ -28,9 +35,11 @@ struct MyDevicesSection: View {
                 ToggleRow(title: tr("Accept files without asking"), subtitle: tr("Only from {0}", d.name),
                           isOn: Binding(get: { d.accept }, set: { container.setAccept(d.id, $0) }))
                     .padding(.vertical, 8)
-                ToggleRow(title: tr("Share clipboard"), subtitle: clipboardLine(d),
-                          isOn: Binding(get: { d.clipboard }, set: { container.setClipboard(d.id, $0) }))
-                    .padding(.bottom, 10)
+                if !d.backup {
+                    ToggleRow(title: tr("Share clipboard"), subtitle: clipboardLine(d),
+                              isOn: Binding(get: { d.clipboard }, set: { container.setClipboard(d.id, $0) }))
+                        .padding(.bottom, 10)
+                }
                 RowSeparator()
             }
             Button { adding = true } label: {
@@ -52,11 +61,31 @@ struct MyDevicesSection: View {
             .buttonStyle(PressableStyle())
             .accessibilityElement(children: .combine)
             .pointerHover()
+            if let folder = backups.folder, devices.contains(where: \.backup) {
+                RowSeparator()
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(tr("Backups go to")).body(12, CD.textDim)
+                        Text("Pictures/" + folder.lastPathComponent).monoStyle(12, color: CD.textSecondary)
+                        if backups.cannotSave {
+                            Text(tr("CrossDrop can't save to this folder. Check the drive and free space.")).body(12, CD.dangerText)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    Spacer(minLength: 4)
+                    ChipButton(text: "Finder", height: 32, fontSize: 12) { backups.showFolder() }
+                }
+                .padding(.vertical, 12)
+                RowSeparator()
+                TellPhotosRow()
+            }
         }
         .sheet(isPresented: $adding) { AddDeviceSheet() }
         .confirmDialog(tr("Unpair {0}?", unpairing?.name ?? ""),
                        isPresented: Binding(get: { unpairing != nil }, set: { if !$0 { unpairing = nil } }),
-                       message: tr("{0} will have to ask before sending files.", unpairing?.name ?? ""),
+                       message: unpairing?.backup == true
+                           ? tr("{0} will have to ask before sending files, and can no longer back up here.", unpairing?.name ?? "")
+                           : tr("{0} will have to ask before sending files.", unpairing?.name ?? ""),
                        confirmLabel: tr("Unpair")) {
             if let d = unpairing { container.unpair(d.id) }
             unpairing = nil
@@ -74,6 +103,27 @@ struct MyDevicesSection: View {
         #else
         return tr("This {0} shares a copy when you tap Paste on the radar, and gets copies while CrossDrop is open.", Platform.deviceNoun)
         #endif
+    }
+}
+
+/// Mac: "New photo from Pixel" when a phone sends new ones by itself.
+struct TellPhotosRow: View {
+    @AppStorage(PhotoNotices.onKey) private var on = true
+
+    var body: some View {
+        ToggleRow(title: tr("Tell me when photos arrive"), subtitle: tr("A short message when a phone sends new ones"), isOn: $on)
+    }
+}
+
+/// Mac: "Start when you log in", so the computer a phone backs up to is listening again after a restart.
+struct StartAtLoginRow: View {
+    @ObservedObject var backups: MacBackups
+
+    var body: some View {
+        GlassCard(radius: 26, fill: CD.glassLow, padding: .hv(16, 2)) {
+            ToggleRow(title: tr("Start when you log in"), subtitle: tr("CrossDrop opens by itself, ready to receive"),
+                      isOn: Binding(get: { backups.startsAtLogin }, set: { backups.setStartsAtLogin($0) }), icon: Platform.deviceIcon)
+        }
     }
 }
 
@@ -187,7 +237,9 @@ struct PairPromptView: View {
                     IconTile(icon: CdIcons.link, tint: CD.accent, size: 64, radius: 22, iconSize: 30)
                     Text(tr("Pair with {0}?", prompt.peerName)).displayStyle(26).multilineTextAlignment(.center)
                         .accessibilityAddTraits(.isHeader)
-                    Text(tr("{0} will be able to send you files without asking each time. You can turn that off in Settings.", prompt.peerName))
+                    Text(prompt.purpose == PairPurpose.devices
+                         ? tr("{0} will be able to send you files without asking each time. You can turn that off in Settings.", prompt.peerName)
+                         : tr("{0} will back up its photos and videos to this computer, without asking each time.", prompt.peerName))
                         .body(14, CD.textSecondary).multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
                     GlassCard(radius: 26, fill: CD.ink.opacity(0.6), padding: .all(18), spacing: 6) {
                         Text(tr("Same code on both screens?")).body(13, CD.textSecondary).frame(maxWidth: .infinity)

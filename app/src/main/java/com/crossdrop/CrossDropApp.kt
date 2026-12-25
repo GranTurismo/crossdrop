@@ -1,6 +1,8 @@
 package com.crossdrop
 
+import android.app.Activity
 import android.app.Application
+import android.os.Bundle
 import com.crossdrop.di.AppContainer
 
 class CrossDropApp : Application() {
@@ -21,6 +23,16 @@ class CrossDropApp : Application() {
         )
         com.crossdrop.ui.language.LanguageReactivity.install()
         container = AppContainer(this)
-        container.start()
+        // Before any screen's own onCreate, so every screen finds the listener and the radar running.
+        registerActivityLifecycleCallbacks(object : ActivityLifecycleCallbacks {
+            override fun onActivityPreCreated(activity: Activity, savedInstanceState: Bundle?) = container.start()
+            override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) = container.start()
+            override fun onActivityStarted(activity: Activity) = Unit
+            override fun onActivityResumed(activity: Activity) = Unit
+            override fun onActivityPaused(activity: Activity) = Unit
+            override fun onActivityStopped(activity: Activity) = Unit
+            override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+            override fun onActivityDestroyed(activity: Activity) = Unit
+        })
     }
 }

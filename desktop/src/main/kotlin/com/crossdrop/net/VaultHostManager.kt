@@ -139,7 +139,7 @@ class VaultHostManager(
         }
         val id = ByteArray(8).also { SecureRandom().nextBytes(it) }
             .joinToString("") { "%02x".format(it) }
-        val pin = if (usePin) "%04d".format(SecureRandom().nextInt(10_000)) else null
+        val pin = if (usePin) "%04d".format(java.util.Locale.ROOT, SecureRandom().nextInt(10_000)) else null
 
         val fs = runCatching {
             if (folder != null) FileVaultFs(folder, stagingRoot = AppDirs.driveStaging)

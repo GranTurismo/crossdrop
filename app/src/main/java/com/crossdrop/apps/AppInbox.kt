@@ -67,7 +67,7 @@ class AppInbox(private val context: Context, private val scope: CoroutineScope) 
             root.listFiles()?.filter { it != dir && it != keep && now - it.lastModified() > STALE_MS }
                 ?.forEach { it.deleteRecursively() }
         }
-        return File(dir, "%03d.apk".format(index))
+        return File(dir, "%03d.apk".format(java.util.Locale.ROOT, index))
     }
 
     private fun dirFor(transferId: String) = File(root, transferId.filter { it.isLetterOrDigit() || it == '-' }.take(40))

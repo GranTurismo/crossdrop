@@ -67,7 +67,7 @@ class DesktopSwitchReceiver(
 
     private fun stagedName(offer: Offer, meta: FileMeta): String {
         val i = offer.files.indexOfFirst { it === meta }.takeIf { it >= 0 } ?: offer.files.indexOf(meta)
-        return "%05d_%s".format(maxOf(i, 0), InboxStore.sanitizeName(meta.name))
+        return "%05d_%s".format(java.util.Locale.ROOT, maxOf(i, 0), InboxStore.sanitizeName(meta.name))
     }
 
     override fun storeFor(offer: Offer): DeltaReceiver = FileDeltaStore(batchDir(offer)) { stagedName(offer, it) }

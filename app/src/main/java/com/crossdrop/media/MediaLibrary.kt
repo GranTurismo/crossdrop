@@ -31,6 +31,10 @@ object MediaLibrary {
         val takenAt: Long,
         /** MediaStore's DATE_MODIFIED, seconds: changes when the item is edited in place. */
         val modified: Long,
+        /** Its folder on the phone, like "DCIM/Camera/". */
+        val folder: String = "",
+        /** When it appeared on this phone, epoch ms. */
+        val addedAt: Long = 0,
     ) {
         /** Stable for this exact version of the item: an edit makes a new key (and a new backup). */
         val versionKey: String get() = "$id:$modified"
@@ -47,6 +51,10 @@ object MediaLibrary {
     fun canReadLibrary(context: Context): Boolean = libraryPermissions().all {
         ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
     }
+
+    /** Android 14+: the person allowed only some photos, so new ones stay invisible to us. */
+    fun onlySomeAllowed(context: Context): Boolean = Build.VERSION.SDK_INT >= 34 && !canReadLibrary(context) &&
+        ContextCompat.checkSelfPermission(context, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED) == PackageManager.PERMISSION_GRANTED
 
     fun canReadLocations(context: Context): Boolean =
         ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_MEDIA_LOCATION) == PackageManager.PERMISSION_GRANTED
@@ -69,6 +77,7 @@ object MediaLibrary {
         val proj = arrayOf(
             MediaStore.MediaColumns._ID, MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.SIZE,
             MediaStore.MediaColumns.MIME_TYPE, MediaStore.MediaColumns.DATE_TAKEN, MediaStore.MediaColumns.DATE_MODIFIED,
+            MediaStore.MediaColumns.RELATIVE_PATH, MediaStore.MediaColumns.DATE_ADDED,
         )
         val out = ArrayList<Item>()
         runCatching {
@@ -91,6 +100,8 @@ object MediaLibrary {
                         ),
                         taken.coerceAtLeast(0),
                         modified,
+                        folder = c.getString(6).orEmpty(),
+                        addedAt = c.getLong(7) * 1000,
                     )
                 }
             }

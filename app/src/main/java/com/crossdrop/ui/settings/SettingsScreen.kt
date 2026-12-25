@@ -382,7 +382,7 @@ private fun BackupCard(state: com.crossdrop.backup.BackupManager.State?, onOpen:
                 val run = state?.run
                 Text(
                     when {
-                        device == null -> tr("Photos and videos to your own computer. No cloud.")
+                        device == null -> tr("New photos go to your own computer by themselves. No cloud.")
                         run != null && run.itemsTotal > 0 -> tr("Backing up {0} of {1}", run.itemsDone, run.itemsTotal)
                         state.counts?.pending == 0 -> tr("Everything is on {0}", device.name)
                         else -> tr("Paired with {0}", device.name)

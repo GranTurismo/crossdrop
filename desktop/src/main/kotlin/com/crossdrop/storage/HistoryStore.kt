@@ -37,6 +37,17 @@ class HistoryStore(private val file: File = File(AppDirs.support, "history.json"
         save((listOf(entry) + list()).take(MAX_ENTRIES))
     }
 
+    /** A phone that sends each photo as it is taken would fill the list: one line per phone and day, on top again each time. */
+    @Synchronized fun addBackup(entry: Entry) {
+        fun day(ts: Long) = java.time.Instant.ofEpochMilli(ts).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+        val all = list()
+        val old = all.firstOrNull {
+            it.summary == entry.summary && it.peerName == entry.peerName && it.direction == entry.direction && it.ok && day(it.ts) == day(entry.ts)
+        }
+        val merged = if (old == null) entry else entry.copy(files = entry.files + old.files, bytes = entry.bytes + old.bytes)
+        save((listOf(merged) + (all - setOfNotNull(old))).take(MAX_ENTRIES))
+    }
+
     @Synchronized fun clear() { file.delete() }
 
     private fun save(entries: List<Entry>) {

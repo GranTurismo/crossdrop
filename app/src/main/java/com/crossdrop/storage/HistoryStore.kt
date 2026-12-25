@@ -51,6 +51,17 @@ class HistoryStore(context: Context) {
         save(next)
     }
 
+    /** Photos that go one by one would fill the list: one line per computer and day, on top again each time (as on the desktop). */
+    @Synchronized fun addBackup(entry: Entry) {
+        fun day(ts: Long) = java.time.Instant.ofEpochMilli(ts).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+        val all = list()
+        val old = all.firstOrNull {
+            it.summary == entry.summary && it.peerName == entry.peerName && it.direction == entry.direction && it.status == entry.status && day(it.ts) == day(entry.ts)
+        }
+        val merged = if (old == null) entry else entry.copy(files = entry.files + old.files, bytes = entry.bytes + old.bytes)
+        save((listOf(merged) + (all - setOfNotNull(old))).take(MAX_ENTRIES))
+    }
+
     @Synchronized fun clear() = prefs.edit { remove(KEY) }
 
     private fun save(entries: List<Entry>) {

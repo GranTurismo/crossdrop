@@ -60,6 +60,9 @@ final class AppContainer: ObservableObject {
     let wifiJoin: WifiJoin
     /// "My devices": the pairings this device holds, which of them are here, and clipboard sharing with them.
     let pairings = PairingStore()
+    /// Mac: a phone's photos land here (`keeper` is nil on iPhone and iPad).
+    let backups: MacBackups
+    let photoNotices = PhotoNotices()
     let presence: PairedPresence
     let clipboard: ClipboardSync
     let pasteboard: PasteboardShare
@@ -107,6 +110,8 @@ final class AppContainer: ObservableObject {
         pasteboard = PasteboardShare(sync: clipboard, pairings: pairings)
         pasteBox.target = pasteboard
         coordinator.pairings = pairings
+        backups = MacBackups(pairings: pairings)
+        coordinator.backups = backups.keeper
         switchImporter = SwitchImporter(inbox: inbox, history: history)
         switchSender = SwitchSender(coordinator: coordinator, history: history)
         coordinator.switchReceiver = switchImporter
@@ -141,9 +146,15 @@ final class AppContainer: ObservableObject {
             if port > 0 { DispatchQueue.main.async { announced.add(instanceId: instanceId, name: name, host: host, port: port) } }
             coord?.shaken(instanceId: instanceId, name: name)
         })
-        coordinator.control = DevicesControl(relay: relay, pairings: pairings, clipboard: clipboard) { [weak self] name, sas in
+        let backups = self.backups
+        let photoNotices = self.photoNotices
+        coordinator.onBackup = { id, phone, new, more in
+            backups.backedUp(id)
+            photoNotices.arrived(pairId: id, phone: phone, new: new, more: more)
+        }
+        coordinator.control = DevicesControl(relay: relay, pairings: pairings, clipboard: clipboard, backups: backups.keeper) { [weak self] name, sas, purpose in
             // Engine thread: show the request, wait for the answer (a little less than the asking side waits).
-            let prompt = PairPrompt(peerName: name, sas: sas)
+            let prompt = PairPrompt(peerName: name, sas: sas, purpose: purpose)
             DispatchQueue.main.async { self?.showPairPrompt(prompt) }
             let answer = prompt.await(timeout: ControlChannel.pairWait - 5)
             DispatchQueue.main.async { if self?.pairPrompt?.id == prompt.id { self?.pairPrompt = nil } }
@@ -164,6 +175,7 @@ final class AppContainer: ObservableObject {
                 presence.pairingsChanged()
                 clipboard.pairingsChanged()
                 pasteboard.refresh()
+                backups.pairingsChanged()
             }
         }
         wifiJoin.listenPort = { [weak self] in self?.listenerPort ?? 0 }
@@ -326,6 +338,13 @@ final class AppContainer: ObservableObject {
         guard !started else { return }
         started = true
         Self.sweepTemporaryFiles()
+        backups.onProblem = { [weak self] in
+            self?.notify(title: tr("Phone backup"), body: tr("The computer can't save to its backup folder. Check its drive and free space."))
+        }
+        backups.start()
+        #if targetEnvironment(macCatalyst)
+        photoNotices.start()
+        #endif
         let delta = inbox.delta
         DispatchQueue.global(qos: .utility).async { delta.prunePool() }     // drop stale resume chunks from failed transfers
         do {
@@ -438,6 +457,15 @@ final class AppContainer: ObservableObject {
         if args.bool(forKey: "dev_autoaccept") { coordinator.autoAcceptAll = true }
         // Screenshot drivers.
         if args.bool(forKey: "dev_seed_inbox") { inbox.seedDebug() }
+        #if targetEnvironment(macCatalyst)
+        // `-dev_close_window <seconds>`: close the Mac window, as its red button does (does receiving go on? does it come back?).
+        if args.double(forKey: "dev_close_window") > 0 {
+            DispatchQueue.main.asyncAfter(deadline: .now() + args.double(forKey: "dev_close_window")) {
+                let app = (NSClassFromString("NSApplication") as? NSObject.Type)?.value(forKey: "sharedApplication") as? NSObject
+                for w in app?.value(forKey: "windows") as? [NSObject] ?? [] { w.perform(NSSelectorFromString("performClose:"), with: nil) }
+            }
+        }
+        #endif
         // "My devices": `-dev_pair h:p` asks that device to pair (as "Add a device" does) 2 s after launch;
         // `-dev_autopair YES` agrees to a pairing request 4 s after it shows (time for a screenshot);
         // `-dev_clip_on YES` turns "Share clipboard" on for every pairing as it is made;
@@ -500,6 +528,7 @@ final class AppContainer: ObservableObject {
     /// Foregrounded again: sockets/mDNS may have been torn down while suspended.
     func resume() {
         vaultExplorer.livePaused = false
+        backups.refreshLoginItem()
         guard started else { return }
         pasteboard.refresh()
         wifiJoin.resumed()
@@ -538,6 +567,7 @@ final class AppContainer: ObservableObject {
     private func showPairPrompt(_ p: PairPrompt) {
         pairPrompt?.resolve(false)        // a newer request replaces one nobody answered
         pairPrompt = p
+        MacBackups.surface()
         #if DEBUG
         NSLog("CrossDrop pair request from %@ code %@", p.peerName, p.sas)
         if UserDefaults.standard.bool(forKey: "dev_autopair") {
@@ -622,6 +652,12 @@ final class AppContainer: ObservableObject {
 
     private func requestNotificationPermission() {
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound]) { _, _ in }
+    }
+
+    private func notify(title: String, body: String) {
+        let c = UNMutableNotificationContent()
+        c.title = title; c.body = body; c.sound = .default
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: title, content: c, trigger: nil))
     }
 
     private func notifyOffer(_ offer: IncomingOffer) {

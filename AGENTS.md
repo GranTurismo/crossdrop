@@ -260,6 +260,11 @@ same class names (`AppContainer`, `TransferCoordinator`, `QrShareManager`,
   `~/Library` and CrossDrop's own state.
 - **App lifecycle**: closing the window hides to the menu bar (listener keeps
   running); inbound offers raise the window + notify; ⌘Q / tray Quit exits.
+- **Start when you log in** (Settings, off by default; `platform/LoginItem.kt`): macOS LaunchAgent, Windows `Run` key (Microsoft Store: the package's
+  startup task, switched in Windows Settings), Linux XDG autostart. It starts with `--hidden`: tray icon and listener, no window. Prompts,
+  incoming files and a second launch raise the window from application level (`Main.kt`), because a window never shown isn't composed.
+  Not offered in a dev run or from the disk image. The system entry is the only record. Mac App Store app: `SMAppService`.
+  Not proven on real Windows (Run key, MSIX task and its `--hidden` parameter) or Linux.
 
 ```sh
 ./gradlew :desktop:run          # dev run (add -Dcrossdrop.debug=1 via JAVA_TOOL_OPTIONS for logs)
@@ -752,8 +757,8 @@ once the computer has re-checked the files. Backups are phone → computer only 
   so an edit is a new item) and `Offer.pairProof`; the computer accepts without a prompt only for a matching pairing and proves it back in
   `Accept.pairProof`, which the engine checks **before sending a byte**. A batch is recorded in the phone's ledger
   (`core/backup/BackupLedger`, append-only, per pairing) only when it completed with matching BLAKE3 roots (`TransferEvent.Completed.roots`).
-- **Android** (`backup/BackupManager`, `ui/backup/BackupScreen`, Settings card): one paired computer; backs up automatically when CrossDrop
-  is open and the computer appears (at most every 15 min), or on "Back up now". **Free up space** (Android 11+): items backed up, still on the
+- **Android** (`backup/BackupManager`, `ui/backup/BackupScreen`, Settings card): one paired computer; by itself (see "Automatic photos" below), when CrossDrop
+  is open and the computer appears (at most every 15 min), when photo access is given or the choice is made (`startAuto`), or on "Back up now". **Free up space** (Android 11+): items backed up, still on the
   phone, taken over 30 days ago → `BackupRunner.verify` (BACKUP_VERIFY after a PAIR_CHECK on the same connection: the computer re-hashes
   every file it vouches for) → `MediaStore.createDeleteRequest` (Android's own confirmation; ≤500 per round) → ledger marks them freed.
 - **Photo locations**: Android strips EXIF GPS unless the app holds `ACCESS_MEDIA_LOCATION` and opens `MediaStore.setRequireOriginal(uri)`.
@@ -764,15 +769,62 @@ once the computer has re-checked the files. Backups are phone → computer only 
   date (default root `~/Pictures/CrossDrop Backup`, Settings → My devices: show in Finder/Explorer, Change, Unpair). Per-pairing index
   (`core/backup/BackupIndex`, `support/backup-<pair id>.json`): key → path, size, root; the same bytes are stored once (even within one
   batch); `verify` refuses paths outside the folder. The phone folder name is fixed at the first backup (prefs `backup_folder_<id>`), so renaming the
-  phone doesn't start a new one. History gets one "Phone backup" entry per run.
+  phone doesn't start a new one. History gets one "Phone backup" line per phone per day (`HistoryStore.addBackup`).
+- **What arrived is never dropped.** The phone counts an item as safe the moment its batch completes, *before* the computer files it. So:
+  a batch the computer can't store is refused up front (`BackupReceiver.refusal`: folder not writable or not enough space →
+  `DeclineReason.STORAGE`, and the phone says why); a batch's staging folder is named by its content and only removed once every
+  file is in the backup folder; what couldn't be filed waits there and is filed with the next batch or at the next launch (`recover()`); copies go
+  through a temp name. `cannotSave` drives the red line in Settings and a notification. If a re-check ("Free up space") finds files gone
+  from the computer, the phone forgets them (`BackupLedger.forget`) and sends them again. Folder dates and codes use `Locale.ROOT`.
+- **Mac App Store app** (Catalyst): keeps backups too. `CrossDropCore/BackupKeeper.swift` is the twin of `DesktopBackupReceiver` + `BackupIndex` (same rules,
+  keep them in step), app side `Services/MacBackups.swift`; folder fixed to `~/Pictures/CrossDrop Backup` (entitlement `assets.pictures.read-write`).
+  macOS quits a Catalyst app when its last window closes unless it supports several windows, so a build phase sets
+  `UIApplicationSupportsMultipleScenes` **for the Mac build only**; `handlesExternalEvents` keeps it at one window, and `MacBackups.surface` reopens
+  it for prompts. App Nap is held off while a backup pairing exists. iPhone/iPad still refuse backups.
+- More tests: `BackupReadinessTest` (missing/slow/full drive, crash, re-send), Swift `BackupKeeperTests`, `SwiftKeeperInteropTest` (the phone's `BackupRunner`
+  against `crossdrop-cli keep <backups> <state> --agree`; needs `CROSSDROP_SWIFT_CLI`). Mac app debug args: `-dev_autopair YES`, `-dev_close_window <seconds>`.
 - Tests: `core` `ControlTest` (pair/pairCheck/verify/proofs), `BackupStoresTest`; `desktop` `LinkAndBackupTest` (pair with the code on both sides, find
   among a name-borrowing stranger, month folders + dates + dedupe, nothing re-sent, verify drops an edited file, unpaired refused silently).
   Emulator: `-e dev_backup_only 'Pictures/CrossDropTest/'` limits backups and freeing to one folder (never test on someone's real gallery);
   Mac-side computer: `JAVA_TOOL_OPTIONS="-Dcrossdrop.backupProbe=1" ./gradlew :desktop:test --tests 'com.crossdrop.LinkInteropProbe' --rerun -i`
   (pairs automatically, prints what it filed) with `-e dev_peer 10.0.2.2:47000`. Proven that way: pair, automatic backup, month folders,
   free up space → Android's dialog → only the three test photos deleted.
-- Not built yet: iPhone as a sender (PhotoKit, like Switch phones), a background job on Android (today: only while the app is open), more
-  than one computer, other folders (WhatsApp, Downloads).
+- Not built yet: iPhone as a sender (iOS gives no background time for it), more than one computer, other folders (WhatsApp, Downloads).
+
+### Automatic photos (Android → computer, also with CrossDrop closed)
+
+- **The choice** (`core/backup/AutoPhotos.kt`: `AutoMode`, `AutoRule`): New photos (camera + screenshots from now on, no chat apps) / Only screenshots /
+  Everything / Nothing. Asked right after pairing; **nothing goes before there is an answer** (`mode == null`). It is also the scope of "Back up now"
+  and of the counts (Nothing = the whole library, by hand). Camera = below `DCIM/`, or a camera-like name straight in `Pictures/`/`Movies/`. Paired before
+  this existed: the old `auto` pref on = Everything, off = Nothing. "From now on" goes by `DATE_ADDED`.
+- **Jobs** (`backup/PhotoJobs.kt`): *watch* (4101, content trigger on MediaStore, set up again **before** `jobFinished` so nothing taken meanwhile is missed) and
+  *catch up* (4102, only while something waits; needs Wi-Fi; at once when Wi-Fi was what was missing, else 5 → 60 min; on the charger when only old photos of
+  "Everything" are left). Content triggers can't be persisted: `PhotoJobsReceiver` sets them up after a restart or an update and sends what was waiting.
+- **A run** (`BackupManager.runInBackground`): waits until an item has settled (GCam writes a photo twice), tries the computer's last known address (PAIR_CHECK
+  proves it), else searches ≤ 20 s; a broken-off send is tried twice more within the run. One unreadable photo is skipped, never blocks the rest
+  (`BackupRunner` halves the batch; both engines report a file of the wrong size as `SOURCE_UNREADABLE`, not as a lost connection).
+- **The app starts lazily now**: `AppContainer.start()` (listener, NSD, BLE) runs with the first Activity or `TransferService`, not with the process, so a photo job
+  costs no discovery. Anything new that needs the listener must start one of those or call `container.start()`.
+- **Android's limits are the real risk.** An app nobody opens drops to the rare bucket after ~2 days: 3 job sessions a day, and ready jobs held up to 31 min to run in
+  groups (`max_non_active_job_batch_delay_ms`). Only "Unrestricted" battery use lifts that (measured: 9 of 9 photos in 2 s; without it the 5th was late).
+  `BackgroundStep` (photo screen) asks for it as a second step and opens the app's own battery page (`VIEW_ADVANCED_POWER_USAGE_DETAIL`, not in the SDK, resolved first;
+  else the list of all apps, else App info; all in `ui/backup/BackgroundPages`).
+  Don't use `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` (Play limits it to a few kinds of apps); a self-managed companion device needs a system permission.
+  `PhotoNotifier` ("7 new photos are on MacBook", silent) also helps a little: once seen, the app moves from rare to working set.
+- **Honor (and probably Huawei) don't let the job run** (Honor 600 Pro, Android 17, 2026-12-25): the content trigger fires, then the job stays pending with reason 1 ("app"):
+  2.5 min with the app minimised, until the app is opened once it was swiped away; lifting the battery limits changed nothing. There `PhotoWatchService` does the work: a
+  foreground service (`connectedDevice`, small permanent notification "New photos go to MacBook") with a ContentObserver that calls the same `runInBackground`. It only
+  exists where the "App launch" page of `com.hihonor.systemmanager`/`com.huawei.systemmanager` can be opened (`needed`), and starts on resume, after boot and after an update.
+  Measured: 8 s, minimised and swiped away, with normal battery limits, **if "App launch" is set by hand** (switch off, all three options on); on automatic the
+  swiped-away app sent nothing until that setting was changed. So `BackgroundStep` asks Honor users for that one thing and opens the page; apps can't read the switches,
+  the person taps Done. Google Play wants the `connectedDevice` service type declared in the Console (App content → Foreground service permissions) with the first release that has it.
+- **A phone that shares its own hotspot is never "on Wi-Fi" for the system** though the computer may be on that hotspot: `PhotoJobs.catchUp` asks for no network while `HostedLinks`
+  finds a hosted link, and else has a deadline (30 min past its time) so it looks once in a while anyway. `LocalNetworkMonitor` uses `HostedLinks` too.
+- **On the computer**: `ArrivalNotices` (desktop) / `PhotoNotices` (Mac App Store app): "New screenshot from Pixel" at once, then at most one message per 30 s; a backup in
+  several batches is one message. A click shows the file; Settings → My devices "Tell me when photos arrive".
+- Tests: `AutoPhotosTest`, `ArrivalNoticesTest`, `BackupReadinessTest`. On an emulator: `adb logcat -s PhotoJobs:W` says what each run did; `cmd jobscheduler get-job-state
+  com.crossdrop.debug 4101` (`waiting` = good, `ready` = Android is holding it). **Check `cmd wifi status` first**: emulators drop Wi-Fi after a restart and then
+  nothing should go. `am set-standby-bucket … rare` imitates an app not opened for days; `reset-execution-quota` and permission revokes leave the scheduler in odd states.
 
 ## Share apps (Android ↔ Android)
 

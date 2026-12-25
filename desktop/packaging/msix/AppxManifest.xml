@@ -8,8 +8,10 @@
 <Package
     xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
     xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+    xmlns:desktop="http://schemas.microsoft.com/appx/manifest/desktop/windows10"
+    xmlns:uap10="http://schemas.microsoft.com/appx/manifest/uap/windows10/10"
     xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
-    IgnorableNamespaces="uap rescap">
+    IgnorableNamespaces="uap uap10 desktop rescap">
 
   <Identity Name="GranTurismoGroup.CrossDrop-PrivateFileSharing"
             Publisher="CN=E80475DA-60AA-42C3-B13E-64D5B7484F0F"
@@ -39,6 +41,15 @@
                           Square44x44Logo="Assets\Square44x44Logo.png">
         <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" />
       </uap:VisualElements>
+      <Extensions>
+        <!-- "Start when you log in": off until the person turns it on in Settings > Apps > Startup (a Store app can't
+             do it for them; the app's own Settings row opens that page). The parameter starts it
+             without a window, just the tray icon. -->
+        <desktop:Extension Category="windows.startupTask" Executable="CrossDrop.exe"
+                           EntryPoint="Windows.FullTrustApplication" uap10:Parameters="--hidden">
+          <desktop:StartupTask TaskId="CrossDropAtLogin" Enabled="false" DisplayName="CrossDrop" />
+        </desktop:Extension>
+      </Extensions>
     </Application>
   </Applications>
 

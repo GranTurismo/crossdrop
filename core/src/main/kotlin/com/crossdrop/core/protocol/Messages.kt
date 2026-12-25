@@ -159,6 +159,12 @@ data class Accept(
 @Serializable
 data class Decline(val transferId: String, val reason: String? = null)
 
+/** Reasons in [Decline.reason] the sender acts on; anything else is only for logs. */
+object DeclineReason {
+    /** A paired computer can't write its backup folder (drive unplugged, disk full). */
+    const val STORAGE = "storage"
+}
+
 @Serializable
 data class Done(
     val transferId: String,
