@@ -1,9 +1,9 @@
 # CrossDrop — Project Overview
 
-Ad-free, privacy-first local file sharing between nearby devices. Think AirDrop
-for everyone: two phones on the same Wi-Fi (or within Bluetooth range) see each
-other on an ambient sonar screen, tap, and files stream directly between them —
-encrypted end-to-end, no accounts, no servers, no internet.
+Phone to computer, without a cable: ad-free, privacy-first local file sharing. A
+phone and a computer (or two phones) on the same Wi-Fi see each other on an
+ambient sonar screen, tap, and files stream directly between them — encrypted
+end-to-end, no accounts, no servers, no internet.
 
 Android-first (minSdk 29, targetSdk 36). The protocol core is deliberately
 platform-neutral Kotlin/JVM so a shared Rust engine can later replace the

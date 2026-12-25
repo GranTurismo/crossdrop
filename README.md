@@ -48,12 +48,12 @@ Every version can send to every other one.
 
 ## What it can do
 
-- **Send to anyone, even without the app.** CrossDrop shows a QR code; the other person scans it with their camera and downloads your files in their browser.
-- **Not on the same Wi‑Fi?** An Android phone can make a CrossDrop Wi‑Fi; other phones, iPhones and computers join it in one tap.
 - **Finishes by itself.** If the connection drops, the transfer carries on where it stopped. Send a file again and only the changed parts travel.
+- **Back up your phone's photos to your computer**, then free up space on the phone (Android).
+- **Send to a computer without the app.** Tap *Send to anyone*, then type the short address and 6‑digit code CrossDrop shows into any browser, and download. On a phone, scan the QR code instead.
+- **Not on the same Wi‑Fi?** An Android phone can make a CrossDrop Wi‑Fi; other phones, iPhones and computers join it in one tap.
 - **Your own devices, without asking.** Add your phone and computer in *My devices* and they accept each other's files straight away, and can share the clipboard: copy on one, paste on the other.
 - **Turn a phone or computer into a drive.** Open its files from Finder, File Explorer or any web browser on the network, with an optional passcode.
-- **Back up your phone's photos to your computer**, then free up space on the phone (Android).
 - **And:** send whole folders, shake two phones to connect, move to a new phone with *Switch phones*, send installed apps between Android phones.
 - **In your language:** English, Arabic, Georgian, Hindi, Indonesian, Persian, Portuguese (Brazil), Russian, Spanish and Turkish.
 

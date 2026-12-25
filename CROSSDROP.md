@@ -16,15 +16,15 @@ from October 2025.
 
 ## 1. The idea
 
-CrossDrop is an ad-free, privacy-first way to move files between nearby devices, like AirDrop
-but for every platform. Devices on the same Wi-Fi find each other automatically. You pick a
-device, pick files, and they go straight from one device to the other with end-to-end
+CrossDrop is an ad-free, privacy-first way to move files between your phone and your computer, in
+either direction, without a cable. Devices on the same Wi-Fi find each other automatically. You
+pick a device, pick files, and they go straight from one device to the other with end-to-end
 encryption. There are no accounts, no servers, no internet, no analytics and no ads.
 
 Besides device-to-device sending, it can also:
 
-- **Send to anyone**: share files with a device that doesn't have CrossDrop. It scans a QR code
-  and downloads in its browser.
+- **Send to anyone**: share files with a device that doesn't have CrossDrop. A computer types a short
+  address and a 6-digit code into its browser, a phone scans a QR code, and the files download there.
 - **Wireless Drive**: turn a phone or computer into a network drive that Finder, Windows
   Explorer, any browser, or another CrossDrop device can browse, stream from and upload to.
 
